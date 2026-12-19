@@ -1,10 +1,8 @@
 package com.ecommerce.config;
 
-
 import com.ecommerce.entity.User;
 import com.ecommerce.entity.enums.Role;
 import com.ecommerce.repository.UserRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
@@ -12,7 +10,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration
-@RequiredArgsConstructor
 public class DataInitializer {
 
     @Bean
@@ -27,29 +24,26 @@ public class DataInitializer {
             @Value("${app.delivery-partner.password}") String deliveryPassword
     ) {
         return args -> {
-
-            if (userRepository.existsByEmail(adminEmail)) {
-                User admin = User.builder()
-                        .name("Admin")
-                        .email(adminEmail.trim().toLowerCase())
-                        .password(passwordEncoder.encode(adminPassword))
-                        .role(Role.ADMIN)
-                        .enabled(true)
-                        .build();
-                userRepository.save(admin);
-            }
-
-            if (userRepository.existsByEmail(deliveryEmail)) {
-
-                User deliveryPartner = User.builder()
-                        .name("Delivery Partner")
-                        .email(deliveryEmail.trim().toLowerCase())
-                        .password(passwordEncoder.encode(deliveryPassword))
-                        .role(Role.DELIVERY_PARTNER)
-                        .enabled(true)
-                        .build();
-                userRepository.save(deliveryPartner);
-            }
+            createUserIfMissing(userRepository, passwordEncoder,
+                    "Admin", adminEmail, adminPassword, Role.ADMIN);
+            createUserIfMissing(userRepository, passwordEncoder,
+                    "Delivery Partner", deliveryEmail, deliveryPassword, Role.DELIVERY_PARTNER);
         };
+    }
+
+    private void createUserIfMissing(UserRepository userRepository,
+                                     PasswordEncoder passwordEncoder,
+                                     String name, String rawEmail, String rawPassword, Role role) {
+        String email = rawEmail.trim().toLowerCase();
+        if (userRepository.existsByEmail(email)) {
+            return;
+        }
+        userRepository.save(User.builder()
+                .name(name)
+                .email(email)
+                .password(passwordEncoder.encode(rawPassword))
+                .role(role)
+                .enabled(true)
+                .build());
     }
 }
