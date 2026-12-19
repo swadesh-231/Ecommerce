@@ -3,10 +3,8 @@ package com.ecommerce.entity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
+import org.hibernate.Hibernate;
 
 @Entity
 @Table(name = "payments")
@@ -14,6 +12,8 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@Builder
+@ToString
 public class Payment {
 
     @Id
@@ -21,6 +21,7 @@ public class Payment {
     private Long paymentId;
 
     @OneToOne(mappedBy = "payment", cascade = { CascadeType.PERSIST, CascadeType.MERGE })
+    @ToString.Exclude
     private Order order;
 
     @NotBlank
@@ -30,15 +31,27 @@ public class Payment {
     private String pgPaymentId;
     private String pgStatus;
     private String pgResponseMessage;
-
     private String pgName;
 
     public Payment(String paymentMethod, String pgPaymentId, String pgStatus,
-            String pgResponseMessage, String pgName) {
+                   String pgResponseMessage, String pgName) {
         this.paymentMethod = paymentMethod;
         this.pgPaymentId = pgPaymentId;
         this.pgStatus = pgStatus;
         this.pgResponseMessage = pgResponseMessage;
         this.pgName = pgName;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != Hibernate.getClass(o)) return false;
+        Long otherId = ((Payment) o).getPaymentId();
+        return getPaymentId() != null && getPaymentId().equals(otherId);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
     }
 }

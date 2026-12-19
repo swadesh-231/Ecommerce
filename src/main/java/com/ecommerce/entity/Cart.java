@@ -1,33 +1,61 @@
 package com.ecommerce.entity;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
+import org.hibernate.Hibernate;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
+@Table(name = "cart")
 @Getter
 @Setter
-@AllArgsConstructor
 @NoArgsConstructor
-@Table(name = "cart")
+@AllArgsConstructor
+@Builder
+@ToString
 public class Cart {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long cartId;
 
-    @OneToOne
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
+    @ToString.Exclude
     private User user;
 
     @OneToMany(mappedBy = "cart", cascade = { CascadeType.PERSIST, CascadeType.MERGE,
             CascadeType.REMOVE }, orphanRemoval = true)
+    @Builder.Default
+    @ToString.Exclude
     private List<CartItem> cartItems = new ArrayList<>();
 
-    private java.math.BigDecimal totalAmount = java.math.BigDecimal.ZERO;
+    @Builder.Default
+    private BigDecimal totalAmount = BigDecimal.ZERO;
 
+    public void addCartItem(CartItem cartItem) {
+        cartItems.add(cartItem);
+        cartItem.setCart(this);
+    }
+
+    public void removeCartItem(CartItem cartItem) {
+        cartItems.remove(cartItem);
+        cartItem.setCart(null);
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (o == null || getClass() != Hibernate.getClass(o)) return false;
+        Long otherId = ((Cart) o).getCartId();
+        return getCartId() != null && getCartId().equals(otherId);
+    }
+
+    @Override
+    public int hashCode() {
+        return getClass().hashCode();
+    }
 }
