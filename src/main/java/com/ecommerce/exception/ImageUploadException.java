@@ -1,4 +1,4 @@
-package com.ecommerce.exception.file;
+package com.ecommerce.exception;
 
 public class ImageUploadException extends RuntimeException {
     String fileName;

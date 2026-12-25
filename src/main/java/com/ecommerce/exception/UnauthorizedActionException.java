@@ -1,4 +1,4 @@
-package com.ecommerce.exception.user;
+package com.ecommerce.exception;
 
 public class UnauthorizedActionException extends RuntimeException {
     String action;

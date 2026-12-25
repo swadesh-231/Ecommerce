@@ -2,13 +2,6 @@ package com.ecommerce.exception;
 
 import com.ecommerce.dto.ApiError;
 import com.ecommerce.dto.ApiResponse;
-import com.ecommerce.exception.cart.EmptyCartException;
-import com.ecommerce.exception.file.ImageUploadException;
-import com.ecommerce.exception.order.InvalidOrderStatusException;
-import com.ecommerce.exception.payment.PaymentFailedException;
-import com.ecommerce.exception.product.InsufficientStockException;
-import com.ecommerce.exception.user.InvalidTokenException;
-import com.ecommerce.exception.user.UnauthorizedActionException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;

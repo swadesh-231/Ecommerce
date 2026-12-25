@@ -1,4 +1,4 @@
-package com.ecommerce.exception.order;
+package com.ecommerce.exception;
 
 public class InvalidOrderStatusException extends RuntimeException {
     Long orderId;

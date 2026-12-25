@@ -1,4 +1,4 @@
-package com.ecommerce.exception.cart;
+package com.ecommerce.exception;
 
 public class EmptyCartException extends RuntimeException {
     Long cartId;

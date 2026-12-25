@@ -1,4 +1,4 @@
-package com.ecommerce.exception.product;
+package com.ecommerce.exception;
 
 public class InsufficientStockException extends RuntimeException {
     String productName;

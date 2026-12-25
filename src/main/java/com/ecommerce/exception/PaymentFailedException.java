@@ -1,4 +1,4 @@
-package com.ecommerce.exception.payment;
+package com.ecommerce.exception;
 
 public class PaymentFailedException extends RuntimeException {
     Long orderId;
