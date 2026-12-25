@@ -1,6 +1,5 @@
-package com.ecommerce.dto.auth;
+package com.ecommerce.dto;
 
-import com.ecommerce.dto.user.UserResponse;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import org.springframework.http.ResponseCookie;
 

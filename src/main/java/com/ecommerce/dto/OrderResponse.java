@@ -1,6 +1,4 @@
-package com.ecommerce.dto.order;
-
-import com.ecommerce.dto.payment.PaymentResponse;
+package com.ecommerce.dto;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;

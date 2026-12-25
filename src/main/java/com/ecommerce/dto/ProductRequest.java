@@ -1,6 +1,5 @@
-package com.ecommerce.dto.product;
+package com.ecommerce.dto;
 
-import com.ecommerce.dto.validation.NoNullCharacters;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

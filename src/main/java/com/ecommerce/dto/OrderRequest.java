@@ -1,6 +1,5 @@
-package com.ecommerce.dto.order;
+package com.ecommerce.dto;
 
-import com.ecommerce.dto.validation.NoNullCharacters;
 import com.ecommerce.entity.enums.PaymentMode;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;

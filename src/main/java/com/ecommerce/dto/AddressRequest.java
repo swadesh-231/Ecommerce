@@ -1,6 +1,5 @@
-package com.ecommerce.dto.address;
+package com.ecommerce.dto;
 
-import com.ecommerce.dto.validation.NoNullCharacters;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 

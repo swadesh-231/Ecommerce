@@ -1,7 +1,7 @@
 package com.ecommerce.exception;
 
-import com.ecommerce.dto.error.ApiError;
-import com.ecommerce.dto.error.ApiResponse;
+import com.ecommerce.dto.ApiError;
+import com.ecommerce.dto.ApiResponse;
 import com.ecommerce.exception.cart.EmptyCartException;
 import com.ecommerce.exception.file.ImageUploadException;
 import com.ecommerce.exception.order.InvalidOrderStatusException;

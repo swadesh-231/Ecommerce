@@ -1,4 +1,4 @@
-package com.ecommerce.dto.error;
+package com.ecommerce.dto;
 
 import java.time.Instant;
 

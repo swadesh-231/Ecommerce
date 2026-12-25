@@ -1,4 +1,4 @@
-package com.ecommerce.dto.payment;
+package com.ecommerce.dto;
 
 import com.ecommerce.entity.enums.PaymentMode;
 

@@ -1,4 +1,4 @@
-package com.ecommerce.dto.validation;
+package com.ecommerce.dto;
 
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;

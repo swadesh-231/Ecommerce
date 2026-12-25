@@ -1,7 +1,5 @@
-package com.ecommerce.dto.user;
+package com.ecommerce.dto;
 
-import com.ecommerce.dto.address.AddressResponse;
-import com.ecommerce.dto.cart.CartResponse;
 import com.ecommerce.entity.enums.Role;
 
 import java.util.List;

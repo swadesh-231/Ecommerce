@@ -1,4 +1,4 @@
-package com.ecommerce.dto.cart;
+package com.ecommerce.dto;
 
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;

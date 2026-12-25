@@ -1,6 +1,4 @@
-package com.ecommerce.dto.cart;
-
-import com.ecommerce.dto.product.ProductResponse;
+package com.ecommerce.dto;
 
 import java.math.BigDecimal;
 

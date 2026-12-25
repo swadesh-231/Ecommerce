@@ -1,4 +1,4 @@
-package com.ecommerce.dto.category;
+package com.ecommerce.dto;
 
 public record CategoryResponse(Long categoryId, String categoryName) {
 }
