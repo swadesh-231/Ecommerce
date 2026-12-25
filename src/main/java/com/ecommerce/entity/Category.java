@@ -2,11 +2,11 @@ package com.ecommerce.entity;
 
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
-import lombok.*;
-import org.hibernate.Hibernate;
-
+import jakarta.validation.constraints.Size;
 import java.util.ArrayList;
 import java.util.List;
+import lombok.*;
+import org.hibernate.Hibernate;
 
 @Entity
 @Table(name = "categories")
@@ -23,9 +23,11 @@ public class Category {
     private Long categoryId;
 
     @NotBlank
+    @Size(min = 5, message = "Category name must contain least 5 characters")
+    @Column(nullable = false, unique = true)
     private String categoryName;
 
-    @OneToMany(mappedBy = "category", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "category", cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     @Builder.Default
     @ToString.Exclude
     private List<Product> products = new ArrayList<>();
@@ -33,11 +35,6 @@ public class Category {
     public void addProduct(Product product) {
         products.add(product);
         product.setCategory(this);
-    }
-
-    public void removeProduct(Product product) {
-        products.remove(product);
-        product.setCategory(null);
     }
 
     @Override

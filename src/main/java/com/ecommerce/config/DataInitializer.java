@@ -9,6 +9,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.util.HashSet;
+import java.util.Set;
+
 @Configuration
 public class DataInitializer {
 
@@ -20,14 +23,19 @@ public class DataInitializer {
             @Value("${app.admin.email}") String adminEmail,
             @Value("${app.admin.password}") String adminPassword,
 
+            @Value("${app.seller.email}") String sellerEmail,
+            @Value("${app.seller.password}") String sellerPassword,
+
             @Value("${app.delivery-partner.email}") String deliveryEmail,
             @Value("${app.delivery-partner.password}") String deliveryPassword
     ) {
         return args -> {
             createUserIfMissing(userRepository, passwordEncoder,
-                    "Admin", adminEmail, adminPassword, Role.ADMIN);
+                    "admin", adminEmail, adminPassword, Role.ADMIN);
             createUserIfMissing(userRepository, passwordEncoder,
-                    "Delivery Partner", deliveryEmail, deliveryPassword, Role.DELIVERY_PARTNER);
+                    "seller", sellerEmail, sellerPassword, Role.SELLER);
+            createUserIfMissing(userRepository, passwordEncoder,
+                    "delivery_partner", deliveryEmail, deliveryPassword, Role.DELIVERY_PARTNER);
         };
     }
 
@@ -39,10 +47,10 @@ public class DataInitializer {
             return;
         }
         userRepository.save(User.builder()
-                .name(name)
+                .userName(name)
                 .email(email)
                 .password(passwordEncoder.encode(rawPassword))
-                .role(role)
+                .roles(new HashSet<>(Set.of(role)))
                 .enabled(true)
                 .build());
     }

@@ -1,10 +1,10 @@
 package com.ecommerce.entity;
 
 import jakarta.persistence.*;
+import jakarta.validation.constraints.Positive;
+import java.math.BigDecimal;
 import lombok.*;
 import org.hibernate.Hibernate;
-
-import java.math.BigDecimal;
 
 @Entity
 @Table(name = "order_items")
@@ -21,17 +21,24 @@ public class OrderItem {
     private Long orderItemId;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "product_id")
+    @JoinColumn(name = "product_id", nullable = false)
     @ToString.Exclude
     private Product product;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "order_id")
+    @JoinColumn(name = "order_id", nullable = false)
     @ToString.Exclude
     private Order order;
 
+    @Positive
+    @Column(nullable = false)
     private Integer quantity;
-    private BigDecimal discount;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    @Builder.Default
+    private BigDecimal discount = BigDecimal.ZERO;
+
+    @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal orderedProductPrice;
 
     @Override

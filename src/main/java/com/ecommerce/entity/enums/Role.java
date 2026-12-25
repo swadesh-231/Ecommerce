@@ -1,7 +1,8 @@
 package com.ecommerce.entity.enums;
 
 public enum Role {
-    CUSTOMER,
     ADMIN,
-    DELIVERY_PARTNER
+    SELLER,
+    DELIVERY_PARTNER,
+    CUSTOMER
 }

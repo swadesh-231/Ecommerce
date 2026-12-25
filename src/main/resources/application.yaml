@@ -32,6 +32,10 @@ app:
     email: ${APP_ADMIN_EMAIL}
     password: ${APP_ADMIN_PASSWORD}
 
+  seller:
+    email: ${APP_SELLER_EMAIL}
+    password: ${APP_SELLER_PASSWORD}
+
   delivery-partner:
     email: ${APP_DELIVERY_EMAIL}
     password: ${APP_DELIVERY_PASSWORD}

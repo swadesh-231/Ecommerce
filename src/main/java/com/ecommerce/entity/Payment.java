@@ -1,8 +1,8 @@
 package com.ecommerce.entity;
 
+import com.ecommerce.entity.enums.PaymentMode;
 import jakarta.persistence.*;
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import jakarta.validation.constraints.NotNull;
 import lombok.*;
 import org.hibernate.Hibernate;
 
@@ -20,20 +20,21 @@ public class Payment {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long paymentId;
 
-    @OneToOne(mappedBy = "payment", cascade = { CascadeType.PERSIST, CascadeType.MERGE })
+    @OneToOne(mappedBy = "payment")
     @ToString.Exclude
     private Order order;
 
-    @NotBlank
-    @Size(min = 4, message = "Payment method must contain at least 4 characters")
-    private String paymentMethod;
+    @NotNull
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private PaymentMode paymentMethod;
 
     private String pgPaymentId;
     private String pgStatus;
     private String pgResponseMessage;
     private String pgName;
 
-    public Payment(String paymentMethod, String pgPaymentId, String pgStatus,
+    public Payment(PaymentMode paymentMethod, String pgPaymentId, String pgStatus,
                    String pgResponseMessage, String pgName) {
         this.paymentMethod = paymentMethod;
         this.pgPaymentId = pgPaymentId;
