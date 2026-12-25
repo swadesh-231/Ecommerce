@@ -16,5 +16,5 @@ public record ProductRequest(
         @NotBlank @Size(min = 6, max = 2000) @NoNullCharacters String description,
         @NotNull @PositiveOrZero Integer quantity,
         @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 2) BigDecimal price,
-        @PositiveOrZero @Digits(integer = 10, fraction = 2) BigDecimal discount) {
+        @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 2) BigDecimal discount) {
 }
