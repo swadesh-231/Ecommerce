@@ -41,8 +41,8 @@ Package root is `com.ecommerce`. It is layered by type: `controller/`, `service/
 - `User` (`users`) has a set of `Role`s (`CUSTOMER`, `SELLER`, `ADMIN`, `DELIVERY_PARTNER`) in the `user_role` table, plus `imageUrl`/`imageFileId` for an ImageKit profile image. It owns `addresses` (1:N), `products` (1:N, as the seller via `Product.user` → `seller_id`) and `cart` (1:1).
 - `Product` belongs to a `Category` and a seller `User`, and stores `price`, `discount` and `specialPrice` as `BigDecimal`.
 - `Cart` → `CartItem` (snapshot `productPrice`/`discount`), with `orphanRemoval` on items.
-- `Order` → `OrderItem` (snapshot `orderedProductPrice`). An order links to the customer `User`, an `Address` and a 1:1 `Payment` (Payment is the inverse side, `mappedBy = "payment"`). `Order.orderStatus` is a free-form String.
-- `Payment.paymentMethod` is a `PaymentMode` enum; the `pg*` gateway fields are plain Strings. The `PaymentStatus` enum is not used yet.
+- `Order` → `OrderItem` (snapshot `orderedProductPrice`). An order links to the customer `User`, an `Address` and a 1:1 `Payment` (Payment is the inverse side, `mappedBy = "payment"`). `Order.orderStatus` is an `OrderStatus` enum that only moves forward (or to `CANCELLED`, which restocks).
+- Only `CASH_ON_DELIVERY` is accepted for now. `Payment.paymentStatus` tracks it, and the `pg*` String fields are reserved for a payment gateway.
 
 **Entity conventions:** use Lombok `@Getter/@Setter/@NoArgsConstructor/@AllArgsConstructor` (never `@Data` on entities). All entities override `equals` (id-based, null-safe) and `hashCode` (class-based constant) to stay safe in Hibernate collections; follow that pattern for new entities. `@ManyToOne` and owning `@OneToOne` associations are `LAZY`. A hand-written constructor on an entity with `@Builder.Default` fields must call `this()`, or the defaults are lost. Money is always `BigDecimal`.
 
