@@ -5,10 +5,12 @@ import com.ecommerce.dto.AddressResponse;
 import com.ecommerce.entity.Address;
 import com.ecommerce.entity.User;
 import com.ecommerce.entity.enums.Role;
+import com.ecommerce.exception.APIException;
 import com.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.exception.UnauthorizedActionException;
 import com.ecommerce.mapper.AddressMapperImpl;
 import com.ecommerce.repository.AddressRepository;
+import com.ecommerce.repository.OrderRepository;
 import com.ecommerce.service.impl.AddressServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +34,8 @@ class AddressServiceTest {
 
     @Mock
     private AddressRepository addressRepository;
+    @Mock
+    private OrderRepository orderRepository;
 
     private AddressService addressService;
 
@@ -44,7 +48,7 @@ class AddressServiceTest {
 
     @BeforeEach
     void setUp() {
-        addressService = new AddressServiceImpl(addressRepository, new AddressMapperImpl());
+        addressService = new AddressServiceImpl(addressRepository, new AddressMapperImpl(), orderRepository);
     }
 
     @Test
@@ -155,6 +159,17 @@ class AddressServiceTest {
 
         assertThatThrownBy(() -> addressService.deleteAddress(10L, stranger))
                 .isInstanceOf(UnauthorizedActionException.class);
+        verify(addressRepository, never()).delete(any(Address.class));
+    }
+
+    @Test
+    void anAddressUsedByAnOrderCannotBeDeleted() {
+        Address existing = address(10L, owner);
+        when(addressRepository.findById(10L)).thenReturn(Optional.of(existing));
+        when(orderRepository.existsByAddress(existing)).thenReturn(true);
+
+        assertThatThrownBy(() -> addressService.deleteAddress(10L, owner))
+                .isInstanceOf(APIException.class);
         verify(addressRepository, never()).delete(any(Address.class));
     }
 

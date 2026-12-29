@@ -5,10 +5,12 @@ import com.ecommerce.dto.AddressResponse;
 import com.ecommerce.entity.Address;
 import com.ecommerce.entity.User;
 import com.ecommerce.entity.enums.Role;
+import com.ecommerce.exception.APIException;
 import com.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.exception.UnauthorizedActionException;
 import com.ecommerce.mapper.AddressMapper;
 import com.ecommerce.repository.AddressRepository;
+import com.ecommerce.repository.OrderRepository;
 import com.ecommerce.service.AddressService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -22,6 +24,7 @@ import java.util.List;
 public class AddressServiceImpl implements AddressService {
     private final AddressRepository addressRepository;
     private final AddressMapper addressMapper;
+    private final OrderRepository orderRepository;
 
     @Override
     @Transactional
@@ -61,7 +64,11 @@ public class AddressServiceImpl implements AddressService {
     @Override
     @Transactional
     public String deleteAddress(Long addressId, User user) {
-        addressRepository.delete(findAccessibleAddress(addressId, user, "delete"));
+        Address address = findAccessibleAddress(addressId, user, "delete");
+        if (orderRepository.existsByAddress(address)) {
+            throw new APIException("Address is used by an order and cannot be deleted");
+        }
+        addressRepository.delete(address);
         return "Address deleted successfully with addressId: " + addressId;
     }
 
