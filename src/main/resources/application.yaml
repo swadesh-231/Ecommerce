@@ -18,6 +18,12 @@ server:
   servlet:
     context-path: /api/v1
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
 frontend:
   url: ${FRONTEND_URL}
 
