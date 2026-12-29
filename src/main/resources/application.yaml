@@ -18,6 +18,9 @@ server:
   servlet:
     context-path: /api/v1
 
+frontend:
+  url: ${FRONTEND_URL}
+
 app:
   jwt:
     access-token:
