@@ -1,0 +1,54 @@
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:ecommerce;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DEFAULT_NULL_ORDERING=HIGH;DB_CLOSE_DELAY=-1
+    username: sa
+    password: ""
+    driver-class-name: org.h2.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  h2:
+    console:
+      enabled: false
+
+  flyway:
+    enabled: false
+
+app:
+  jwt:
+    access-token:
+      secret-key: test-access-secret-key-of-at-least-32-bytes
+      expiration: 60000
+    refresh-token:
+      secret-key: test-refresh-secret-key-of-at-least-32-bytes
+      expiration: 120000
+
+  imagekit:
+    public-key: test-public-key
+    private-key: test-private-key
+    url-endpoint: https://ik.imagekit.io/test
+
+  admin:
+    email: admin@example.com
+    password: test-password
+
+  seller:
+    email: seller@example.com
+    password: test-password
+
+  delivery-partner:
+    email: delivery@example.com
+    password: test-password
+
+logging:
+  level:
+    root: WARN
+    org.springframework.test: INFO
+    org.hibernate.SQL: WARN

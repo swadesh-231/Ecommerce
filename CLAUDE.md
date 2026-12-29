@@ -17,7 +17,7 @@ Spring Boot 4.1.1 REST backend for an e-commerce app. Java 21 (Gradle toolchain)
 ./gradlew test --tests 'com.ecommerce.EcommerceApplicationTests.contextLoads' # one method
 ```
 
-There is no linter or formatter configured. The only test is a `@SpringBootTest` context-load test, so it needs a reachable database and all env vars set.
+There is no linter or formatter configured. Tests run on in-memory H2 with dummy settings from `src/test/resources/config/application.yaml`, so they need no database or `.env`.
 
 ## Configuration and secrets
 
