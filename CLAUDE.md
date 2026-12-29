@@ -31,7 +31,7 @@ There is no linter or formatter configured. Tests run on in-memory H2 with dummy
 
 Package root is `com.ecommerce`. It is layered by type: `controller/`, `service/` (+ `service/impl/`), `repository/`, `entity/` (+ `entity/enums/`), `dto/`, `mapper/`, `exception/`, `config/`, `lib/` (`AuthUtil`, the logged-in `User`) and `security/` (config, JWT filter/service, `UserDetails`, `AuthService`).
 
-**Web and security:** every URL is prefixed with `server.servlet.context-path` (`/api/v1`), so controller mappings and security matchers leave it out. `/auth/register`, `/auth/login`, `/auth/refresh` and `GET /public/**` are public, everything else needs a `Bearer` access token. `/admin/**` needs `ADMIN` and `/seller/**` needs `SELLER`. The token subject is the user's email, and authorities are `ROLE_<name>`, one per role. Self-registration always assigns `CUSTOMER`; the other roles only come from startup seeding.
+**Web and security:** every URL is prefixed with `server.servlet.context-path` (`/api/v1`), so controller mappings and security matchers leave it out. `/auth/register`, `/auth/login`, `/auth/refresh`, `GET /public/**` and `GET /actuator/health` are public, everything else needs a `Bearer` access token. `/admin/**` needs `ADMIN` and `/seller/**` needs `SELLER`. The token subject is the user's email, and authorities are `ROLE_<name>`, one per role. Self-registration always assigns `CUSTOMER`; the other roles only come from startup seeding.
 
 **Mappers:** MapStruct interfaces with `componentModel = "spring"` and `unmappedTargetPolicy = ERROR`. Map between entities and DTOs there, not by hand in services.
 

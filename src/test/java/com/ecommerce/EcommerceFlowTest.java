@@ -71,6 +71,15 @@ class EcommerceFlowTest {
                 .andExpect(jsonPath("$.totalRevenue").value(36.00));
     }
 
+    @Test
+    void onlyTheHealthEndpointIsOpenWithoutAToken() throws Exception {
+        send(get("/actuator/health"), null, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("UP"));
+        send(get("/actuator/info"), null, null)
+                .andExpect(status().isUnauthorized());
+    }
+
     private String login(String email, String password) throws Exception {
         return read(send(post("/auth/login"), null, """
                 {"email": "%s", "password": "%s"}""".formatted(email, password))
