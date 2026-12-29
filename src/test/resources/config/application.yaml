@@ -21,6 +21,9 @@ spring:
   flyway:
     enabled: false
 
+frontend:
+  url: http://localhost:5173
+
 app:
   jwt:
     access-token:
