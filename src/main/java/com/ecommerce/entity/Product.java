@@ -30,7 +30,10 @@ public class Product {
     @Column(nullable = false)
     private String productName;
 
+    @Column(length = 512)
     private String image;
+
+    private String imageFileId;
 
     @NotBlank
     @Size(min = 6, max = 2000, message = "Product description must contain 6 to 2000 characters")

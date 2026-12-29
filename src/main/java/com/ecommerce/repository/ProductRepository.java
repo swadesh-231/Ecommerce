@@ -11,11 +11,12 @@ import org.springframework.stereotype.Repository;
 
 @Repository
 public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
-    Page<Product> findByCategoryOrderByPriceAsc(Category category, Pageable pageDetails);
-
-    Page<Product> findByProductNameLikeIgnoreCase(String keyword, Pageable pageDetails);
-
     Page<Product> findByUser(User user, Pageable pageDetails);
 
     boolean existsByCategory(Category category);
+
+    boolean existsByCategoryAndProductNameIgnoreCase(Category category, String productName);
+
+    boolean existsByCategoryAndProductNameIgnoreCaseAndProductIdNot(Category category, String productName,
+                                                                    Long productId);
 }

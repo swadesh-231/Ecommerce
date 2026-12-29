@@ -1,5 +1,6 @@
 package com.ecommerce.dto;
 
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -15,5 +16,10 @@ public record ProductRequest(
         @NotBlank @Size(min = 6, max = 2000) @NoNullCharacters String description,
         @NotNull @PositiveOrZero Integer quantity,
         @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 2) BigDecimal price,
-        @NotNull @PositiveOrZero @Digits(integer = 10, fraction = 2) BigDecimal discount) {
+        @NotNull @PositiveOrZero @DecimalMax("100") @Digits(integer = 10, fraction = 2) BigDecimal discount) {
+
+    public ProductRequest {
+        productName = productName == null ? null : productName.strip();
+        description = description == null ? null : description.strip();
+    }
 }
