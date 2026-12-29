@@ -5,9 +5,11 @@ import com.ecommerce.dto.ApiResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
+import org.springframework.validation.method.ParameterErrors;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 
 import java.time.Instant;
 import java.util.HashMap;
@@ -27,6 +29,24 @@ public class MyGlobalExceptionHandler {
         });
         return new ResponseEntity<Map<String, String>>(response,
                 HttpStatus.BAD_REQUEST);
+    }
+
+    // constraints on path variables and list elements raise this instead of MethodArgumentNotValidException
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<Map<String, String>> myHandlerMethodValidationException(HandlerMethodValidationException e) {
+        Map<String, String> response = new HashMap<>();
+        e.getParameterValidationResults().forEach(result -> {
+            if (result instanceof ParameterErrors errors) {
+                String prefix = errors.getContainerIndex() == null ? "" : "[" + errors.getContainerIndex() + "].";
+                errors.getFieldErrors()
+                        .forEach(err -> response.put(prefix + err.getField(), err.getDefaultMessage()));
+            } else {
+                String parameterName = result.getMethodParameter().getParameterName();
+                result.getResolvableErrors()
+                        .forEach(err -> response.put(parameterName, err.getDefaultMessage()));
+            }
+        });
+        return new ResponseEntity<>(response, HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(ResourceNotFoundException.class)
