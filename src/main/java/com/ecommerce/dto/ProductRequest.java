@@ -1,5 +1,6 @@
 package com.ecommerce.dto;
 
+import com.ecommerce.validators.NoNullCharacters;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;

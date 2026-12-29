@@ -35,7 +35,7 @@ Package root is `com.ecommerce`. It is layered by type: `controller/`, `service/
 
 **Mappers:** MapStruct interfaces with `componentModel = "spring"` and `unmappedTargetPolicy = ERROR`. Map between entities and DTOs there, not by hand in services.
 
-**DTOs:** records in the single `dto` package (no sub-packages), named `<Name>Request` / `<Name>Response` with no `Dto` suffix. Validation annotations go on request components, custom constraints sit alongside them, paginated results use `dto/PageResponse<T>`, and not-found/API errors are returned as `dto/ApiResponse<T>` with `ApiError` (the validation handler still returns a field-to-message map).
+**DTOs:** records in the single `dto` package (no sub-packages), named `<Name>Request` / `<Name>Response` with no `Dto` suffix. Validation annotations go on request components, custom constraints and their validators live in the `validators` package, paginated results use `dto/PageResponse<T>`, and not-found/API errors are returned as `dto/ApiResponse<T>` with `ApiError` (the validation handler still returns a field-to-message map).
 
 **Domain model (JPA entities, all with `IDENTITY` Long ids named `<entity>Id`):**
 - `User` (`users`) has a set of `Role`s (`CUSTOMER`, `SELLER`, `ADMIN`, `DELIVERY_PARTNER`) in the `user_role` table, plus `imageUrl`/`imageFileId` for an ImageKit profile image. It owns `addresses` (1:N), `products` (1:N, as the seller via `Product.user` → `seller_id`) and `cart` (1:1).

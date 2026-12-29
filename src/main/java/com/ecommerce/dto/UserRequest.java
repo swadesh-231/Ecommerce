@@ -1,5 +1,7 @@
 package com.ecommerce.dto;
 
+import com.ecommerce.validators.MaxUtf8Bytes;
+import com.ecommerce.validators.NoNullCharacters;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
