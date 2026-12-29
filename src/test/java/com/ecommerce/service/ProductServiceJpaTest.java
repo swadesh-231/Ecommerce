@@ -11,6 +11,7 @@ import com.ecommerce.entity.Order;
 import com.ecommerce.entity.OrderItem;
 import com.ecommerce.entity.Product;
 import com.ecommerce.entity.User;
+import com.ecommerce.entity.enums.OrderStatus;
 import com.ecommerce.entity.enums.Role;
 import com.ecommerce.exception.APIException;
 import com.ecommerce.mapper.ProductMapperImpl;
@@ -99,7 +100,7 @@ class ProductServiceJpaTest {
         order.setAddress(address);
         order.setOrderDate(LocalDate.now());
         order.setTotalAmount(BigDecimal.TEN);
-        order.setOrderStatus("PLACED");
+        order.setOrderStatus(OrderStatus.ACCEPTED);
         entityManager.persist(order);
         entityManager.persist(OrderItem.builder().order(order).product(atlas).quantity(1)
                 .orderedProductPrice(BigDecimal.TEN).build());

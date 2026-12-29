@@ -1,7 +1,7 @@
 package com.ecommerce.dto;
 
-import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
+import com.ecommerce.entity.enums.OrderStatus;
+import jakarta.validation.constraints.NotNull;
 
-public record OrderStatusUpdateRequest(@NotBlank @Size(max = 255) @NoNullCharacters String status) {
+public record OrderStatusUpdateRequest(@NotNull OrderStatus status) {
 }

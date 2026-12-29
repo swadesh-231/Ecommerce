@@ -1,5 +1,6 @@
 package com.ecommerce.entity;
 
+import com.ecommerce.entity.enums.OrderStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import java.math.BigDecimal;
@@ -48,8 +49,9 @@ public class Order {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal totalAmount;
 
+    @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private String orderStatus;
+    private OrderStatus orderStatus;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "address_id", nullable = false)

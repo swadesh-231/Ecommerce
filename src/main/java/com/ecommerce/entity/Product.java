@@ -10,8 +10,10 @@ import java.util.ArrayList;
 import java.util.List;
 import lombok.*;
 import org.hibernate.Hibernate;
+import org.hibernate.annotations.DynamicUpdate;
 
 @Entity
+@DynamicUpdate
 @Table(name = "products")
 @Getter
 @Setter
