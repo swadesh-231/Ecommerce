@@ -61,8 +61,6 @@ public class CartServiceImpl implements CartService {
         List.copyOf(cart.getCartItems()).stream()
                 .filter(item -> !quantities.containsKey(item.getProduct().getProductId()))
                 .forEach(cart::removeCartItem);
-
-        // items that stay are updated in place: deleting and re-inserting one would break the unique constraint
         quantities.forEach((productId, quantity) -> {
             Product product = findProduct(productId);
             requireStock(product, quantity);
@@ -163,7 +161,6 @@ public class CartServiceImpl implements CartService {
         cart.setTotalPrice(cart.getCartItems().stream()
                 .map(item -> item.getProductPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
                 .reduce(BigDecimal.ZERO, BigDecimal::add));
-        // flush before mapping so that new cart items already have their ids
         cartRepository.flush();
         return cartMapper.toResponse(cart);
     }

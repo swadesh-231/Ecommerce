@@ -45,7 +45,6 @@ public class AuthServiceImpl implements AuthService {
             throw new ResourceAlreadyExistsException("User", "userName", userName);
         }
         User user = new User(userName, email, passwordEncoder.encode(request.password()));
-        // Self-registration is always a customer; the other roles are seeded from the environment.
         user.getRoles().add(Role.CUSTOMER);
         return userMapper.toResponse(userRepository.save(user));
     }
