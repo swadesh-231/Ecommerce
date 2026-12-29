@@ -7,13 +7,13 @@ import com.ecommerce.entity.Category;
 import com.ecommerce.exception.APIException;
 import com.ecommerce.exception.ResourceAlreadyExistsException;
 import com.ecommerce.exception.ResourceNotFoundException;
+import com.ecommerce.lib.PageRequests;
 import com.ecommerce.mapper.CategoryMapper;
 import com.ecommerce.repository.CategoryRepository;
 import com.ecommerce.repository.ProductRepository;
 import com.ecommerce.service.CategoryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,7 +24,6 @@ import java.util.Set;
 @Transactional(readOnly = true)
 public class CategoryServiceImpl implements CategoryService {
     private static final Set<String> SORTABLE_FIELDS = Set.of("categoryId", "categoryName");
-    private static final int MAX_PAGE_SIZE = 100;
 
     private final CategoryRepository categoryRepository;
     private final ProductRepository productRepository;
@@ -33,14 +32,7 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     public PageResponse<CategoryResponse> getAllCategories(int pageNumber, int pageSize,
                                                            String sortBy, String sortOrder) {
-        if (pageNumber < 0 || pageSize < 1 || pageSize > MAX_PAGE_SIZE) {
-            throw new APIException("pageNumber must be 0 or more and pageSize between 1 and " + MAX_PAGE_SIZE);
-        }
-        if (!SORTABLE_FIELDS.contains(sortBy)) {
-            throw new APIException("Categories cannot be sorted by: " + sortBy);
-        }
-        Sort.Direction direction = sortOrder.equalsIgnoreCase("desc") ? Sort.Direction.DESC : Sort.Direction.ASC;
-        PageRequest pageRequest = PageRequest.of(pageNumber, pageSize, Sort.by(direction, sortBy));
+        PageRequest pageRequest = PageRequests.of(pageNumber, pageSize, sortBy, sortOrder, SORTABLE_FIELDS);
         return PageResponse.of(categoryRepository.findAll(pageRequest).map(categoryMapper::toResponse));
     }
 
