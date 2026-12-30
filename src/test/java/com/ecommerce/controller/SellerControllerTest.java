@@ -36,7 +36,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:seller;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
-class ShellerControllerTest {
+class SellerControllerTest {
 
     private static final String FIRST_URL = "https://ik.imagekit.io/test/first.png";
     private static final String SECOND_URL = "https://ik.imagekit.io/test/second.png";

@@ -9,7 +9,7 @@ import com.ecommerce.dto.ProductRequest;
 import com.ecommerce.dto.ProductResponse;
 import com.ecommerce.entity.User;
 import com.ecommerce.lib.AuthUtil;
-import com.ecommerce.service.ShellerService;
+import com.ecommerce.service.SellerService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -30,9 +30,9 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/seller")
-public class ShellerController {
+public class SellerController {
     private final AuthUtil authUtil;
-    private final ShellerService shellerService;
+    private final SellerService sellerService;
 
     @GetMapping("/categories")
     public ResponseEntity<PageResponse<CategoryResponse>> getCategories(
@@ -40,14 +40,14 @@ public class ShellerController {
             @RequestParam(defaultValue = AppConstants.PAGE_SIZE) int pageSize,
             @RequestParam(defaultValue = AppConstants.SORT_CATEGORIES_BY) String sortBy,
             @RequestParam(defaultValue = AppConstants.SORT_DIR) String sortOrder) {
-        return ResponseEntity.ok(shellerService.getCategories(pageNumber, pageSize, sortBy, sortOrder));
+        return ResponseEntity.ok(sellerService.getCategories(pageNumber, pageSize, sortBy, sortOrder));
     }
 
     @PostMapping(value = "/products", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ProductResponse> createProduct(@Valid @ModelAttribute ProductRequest request,
                                                          @RequestParam("image") MultipartFile image) {
         User seller = authUtil.loggedInUser();
-        return new ResponseEntity<>(shellerService.createProduct(request, image, seller), HttpStatus.CREATED);
+        return new ResponseEntity<>(sellerService.createProduct(request, image, seller), HttpStatus.CREATED);
     }
 
     @GetMapping("/products")
@@ -57,13 +57,13 @@ public class ShellerController {
             @RequestParam(defaultValue = AppConstants.SORT_PRODUCTS_BY) String sortBy,
             @RequestParam(defaultValue = AppConstants.SORT_DIR) String sortOrder) {
         User seller = authUtil.loggedInUser();
-        return ResponseEntity.ok(shellerService.getProducts(seller, pageNumber, pageSize, sortBy, sortOrder));
+        return ResponseEntity.ok(sellerService.getProducts(seller, pageNumber, pageSize, sortBy, sortOrder));
     }
 
     @GetMapping("/products/{productId}")
     public ResponseEntity<ProductResponse> getProduct(@PathVariable Long productId) {
         User seller = authUtil.loggedInUser();
-        return ResponseEntity.ok(shellerService.getProduct(productId, seller));
+        return ResponseEntity.ok(sellerService.getProduct(productId, seller));
     }
 
     @PutMapping(value = "/products/{productId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -72,20 +72,20 @@ public class ShellerController {
             @Valid @ModelAttribute ProductRequest request,
             @RequestParam(value = "image", required = false) MultipartFile image) {
         User seller = authUtil.loggedInUser();
-        return ResponseEntity.ok(shellerService.updateProduct(productId, request, image, seller));
+        return ResponseEntity.ok(sellerService.updateProduct(productId, request, image, seller));
     }
 
     @PutMapping(value = "/products/{productId}/image", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<ProductResponse> updateProductImage(@PathVariable Long productId,
                                                               @RequestParam("image") MultipartFile image) {
         User seller = authUtil.loggedInUser();
-        return ResponseEntity.ok(shellerService.updateProductImage(productId, image, seller));
+        return ResponseEntity.ok(sellerService.updateProductImage(productId, image, seller));
     }
 
     @DeleteMapping("/products/{productId}")
     public ResponseEntity<String> deleteProduct(@PathVariable Long productId) {
         User seller = authUtil.loggedInUser();
-        return ResponseEntity.ok(shellerService.deleteProduct(productId, seller));
+        return ResponseEntity.ok(sellerService.deleteProduct(productId, seller));
     }
 
     @GetMapping("/orders")
@@ -95,13 +95,13 @@ public class ShellerController {
             @RequestParam(defaultValue = AppConstants.SORT_ORDERS_BY) String sortBy,
             @RequestParam(defaultValue = AppConstants.SORT_DIR) String sortOrder) {
         User seller = authUtil.loggedInUser();
-        return ResponseEntity.ok(shellerService.getOrders(seller, pageNumber, pageSize, sortBy, sortOrder));
+        return ResponseEntity.ok(sellerService.getOrders(seller, pageNumber, pageSize, sortBy, sortOrder));
     }
 
     @PutMapping("/orders/{orderId}/status")
     public ResponseEntity<OrderResponse> updateOrderStatus(@PathVariable Long orderId,
                                                            @Valid @RequestBody OrderStatusUpdateRequest request) {
         User seller = authUtil.loggedInUser();
-        return ResponseEntity.ok(shellerService.updateOrderStatus(orderId, request.status(), seller));
+        return ResponseEntity.ok(sellerService.updateOrderStatus(orderId, request.status(), seller));
     }
 }

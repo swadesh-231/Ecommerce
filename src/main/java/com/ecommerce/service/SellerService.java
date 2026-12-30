@@ -9,7 +9,7 @@ import com.ecommerce.entity.User;
 import com.ecommerce.entity.enums.OrderStatus;
 import org.springframework.web.multipart.MultipartFile;
 
-public interface ShellerService {
+public interface SellerService {
     PageResponse<CategoryResponse> getCategories(int pageNumber, int pageSize, String sortBy, String sortOrder);
 
     ProductResponse createProduct(ProductRequest request, MultipartFile image, User seller);

@@ -10,7 +10,7 @@ import com.ecommerce.entity.enums.OrderStatus;
 import com.ecommerce.service.CategoryService;
 import com.ecommerce.service.OrderService;
 import com.ecommerce.service.ProductService;
-import com.ecommerce.service.ShellerService;
+import com.ecommerce.service.SellerService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,7 +18,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 @Service
 @RequiredArgsConstructor
-public class ShellerServiceImpl implements ShellerService {
+public class SellerServiceImpl implements SellerService {
     private final CategoryService categoryService;
     private final ProductService productService;
     private final OrderService orderService;
