@@ -9,19 +9,37 @@ import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.messaging.Message;
+import org.springframework.messaging.converter.SimpleMessageConverter;
+import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
+import org.springframework.messaging.simp.SimpMessageType;
+import org.springframework.messaging.simp.broker.SimpleBrokerMessageHandler;
+import org.springframework.messaging.simp.stomp.StompHeaders;
+import org.springframework.messaging.simp.stomp.StompSession;
+import org.springframework.messaging.simp.stomp.StompSessionHandlerAdapter;
+import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.web.socket.TextMessage;
+import org.springframework.web.socket.WebSocketHttpHeaders;
+import org.springframework.web.socket.WebSocketSession;
+import org.springframework.web.socket.client.standard.StandardWebSocketClient;
+import org.springframework.web.socket.handler.TextWebSocketHandler;
+import org.springframework.web.socket.messaging.WebSocketStompClient;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import java.lang.reflect.Type;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
 import java.util.HashSet;
@@ -29,10 +47,15 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.LinkedBlockingQueue;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
@@ -43,13 +66,20 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:delivery;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1")
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "spring.datasource.url=jdbc:h2:mem:delivery;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1")
 @AutoConfigureMockMvc
 class DeliveryFlowTest {
 
     private static final String KEY_SECRET = "test-razorpay-key-secret";
     private static final String WEBHOOK_SECRET = "test-razorpay-webhook-secret";
     private static final long PAISE = 2000;
+    private static final String TOPIC = "/topic/deliveries/available";
+
+    @Value("${local.server.port}")
+    private int port;
+    @Autowired
+    private SimpleBrokerMessageHandler broker;
 
     @Autowired
     private MockMvc mockMvc;
@@ -264,6 +294,151 @@ class DeliveryFlowTest {
     void anUnknownDeliveryIsNotFound() throws Exception {
         send(post("/delivery-partner/deliveries/{id}/accept", 999999), partner(), null)
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void partnersAreToldOnceWhenAPaymentIsCaptured() throws Exception {
+        Listener listener = new Listener();
+        StompSession session = connect(partner(), listener);
+        session.subscribe(TOPIC, listener);
+        awaitSubscriber();
+        Integer orderId = order("CARD");
+        String razorpayOrderId = razorpayOrder(orderId);
+        assertThat(listener.messages.poll(500, TimeUnit.MILLISECONDS)).isNull();
+
+        webhook("payment.captured", "pay_1", razorpayOrderId, PAISE);
+        webhook("payment.captured", "pay_1", razorpayOrderId, PAISE);
+
+        String message = listener.messages.poll(5, TimeUnit.SECONDS);
+        assertThat(message).isNotNull();
+        assertThat(JsonPath.<Integer>read(message, "$.orderId")).isEqualTo(orderId);
+        assertThat(JsonPath.<String>read(message, "$.status")).isEqualTo("AVAILABLE");
+        assertThat(message).doesNotContain("Main Street", "22.5726", "@example.com");
+        assertThat(listener.messages.poll(500, TimeUnit.MILLISECONDS)).isNull();
+        session.disconnect();
+    }
+
+    @Test
+    void onlyADeliveryPartnerCanConnect() throws Exception {
+        for (String token : new String[]{null, "rubbish", customer, admin}) {
+            Listener listener = new Listener();
+            CompletableFuture<StompSession> connecting = startConnecting(token, listener);
+
+            assertThat(listener.errors.poll(5, TimeUnit.SECONDS)).isNotNull();
+            assertThat(connecting.isDone() && !connecting.isCompletedExceptionally()).isFalse();
+        }
+    }
+
+    @Test
+    void aPartnerCannotSubscribeWithAWildcard() throws Exception {
+        Listener listener = new Listener();
+        StompSession session = connect(partner(), listener);
+
+        session.subscribe("/topic/**", listener);
+
+        assertThat(listener.errors.poll(5, TimeUnit.SECONDS)).isNotNull();
+    }
+
+    @Test
+    void clientsCannotPublishMessages() throws Exception {
+        Listener watcher = new Listener();
+        StompSession watching = connect(partner(), watcher);
+        watching.subscribe(TOPIC, watcher);
+        awaitSubscriber();
+        Listener sender = new Listener();
+        StompSession sending = connect(secondPartner(), sender);
+
+        sending.send(TOPIC, "{\"orderId\": 1}".getBytes(StandardCharsets.UTF_8));
+
+        assertThat(sender.errors.poll(5, TimeUnit.SECONDS)).isNotNull();
+        assertThat(watcher.messages.poll(500, TimeUnit.MILLISECONDS)).isNull();
+        watching.disconnect();
+    }
+
+    @Test
+    void skippingTheStompConnectDoesNotOpenTheTopic() throws Exception {
+        for (String token : new String[]{null, customer}) {
+            BlockingQueue<String> frames = new LinkedBlockingQueue<>();
+            WebSocketHttpHeaders headers = new WebSocketHttpHeaders();
+            if (token != null) {
+                headers.setBearerAuth(token);
+            }
+            WebSocketSession socket = new StandardWebSocketClient().execute(new TextWebSocketHandler() {
+                @Override
+                protected void handleTextMessage(WebSocketSession session, TextMessage message) {
+                    frames.add(message.getPayload());
+                }
+            }, headers, socketUri()).get(5, TimeUnit.SECONDS);
+
+            socket.sendMessage(new TextMessage("SUBSCRIBE\nid:0\ndestination:" + TOPIC + "\n\n\0"));
+
+            assertThat(frames.poll(5, TimeUnit.SECONDS)).startsWith("ERROR");
+        }
+    }
+
+    @Test
+    void anotherSiteCannotOpenTheSocket() {
+        WebSocketHttpHeaders headers = new WebSocketHttpHeaders();
+        headers.setOrigin("http://evil.example.com");
+
+        assertThatThrownBy(() -> new StandardWebSocketClient()
+                .execute(new TextWebSocketHandler(), headers, socketUri()).get(5, TimeUnit.SECONDS))
+                .isInstanceOf(ExecutionException.class);
+    }
+
+    private URI socketUri() {
+        return URI.create("ws://localhost:" + port + "/api/v1/ws");
+    }
+
+    private CompletableFuture<StompSession> startConnecting(String token, Listener listener) {
+        WebSocketStompClient client = new WebSocketStompClient(new StandardWebSocketClient());
+        client.setMessageConverter(new SimpleMessageConverter());
+        StompHeaders headers = new StompHeaders();
+        if (token != null) {
+            headers.add(HttpHeaders.AUTHORIZATION, "Bearer " + token);
+        }
+        return client.connectAsync(socketUri(), new WebSocketHttpHeaders(), headers, listener);
+    }
+
+    private StompSession connect(String token, Listener listener) throws Exception {
+        return startConnecting(token, listener).get(5, TimeUnit.SECONDS);
+    }
+
+    private void awaitSubscriber() throws InterruptedException {
+        SimpMessageHeaderAccessor accessor = SimpMessageHeaderAccessor.create(SimpMessageType.MESSAGE);
+        accessor.setDestination(TOPIC);
+        Message<byte[]> probe = MessageBuilder.createMessage(new byte[0], accessor.getMessageHeaders());
+        for (int attempt = 0; attempt < 100; attempt++) {
+            if (!broker.getSubscriptionRegistry().findSubscriptions(probe).isEmpty()) {
+                return;
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError("No subscriber on " + TOPIC);
+    }
+
+    private static final class Listener extends StompSessionHandlerAdapter {
+        private final BlockingQueue<String> messages = new LinkedBlockingQueue<>();
+        private final BlockingQueue<String> errors = new LinkedBlockingQueue<>();
+
+        @Override
+        public Type getPayloadType(StompHeaders headers) {
+            return byte[].class;
+        }
+
+        @Override
+        public void handleFrame(StompHeaders headers, Object payload) {
+            if (headers.getDestination() == null) {
+                errors.add(String.valueOf(headers.getFirst("message")));
+            } else {
+                messages.add(new String((byte[]) payload, StandardCharsets.UTF_8));
+            }
+        }
+
+        @Override
+        public void handleTransportError(StompSession session, Throwable exception) {
+            errors.add(String.valueOf(exception.getMessage()));
+        }
     }
 
     private String partner() throws Exception {

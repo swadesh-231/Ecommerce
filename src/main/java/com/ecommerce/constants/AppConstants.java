@@ -17,4 +17,5 @@ public class AppConstants {
     public static final String SORT_USERS_BY = "userId";
     public static final String SORT_DELIVERIES_BY = "deliveryId";
     public static final String SORT_MY_DELIVERIES_DIR = "desc";
+    public static final String DELIVERY_TOPIC = "/topic/deliveries/available";
 }
