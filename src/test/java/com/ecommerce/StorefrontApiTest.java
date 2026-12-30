@@ -135,6 +135,37 @@ class StorefrontApiTest {
                 .andExpect(jsonPath("$.shippingAddress.city").value("Kolkata"));
     }
 
+    @Test
+    void aCustomerCanReadTheirOwnProfile() throws Exception {
+        String customer = newCustomer();
+        addAddress(customer);
+        send(post("/cart/items"), customer, """
+                {"productId": %d, "quantity": 2}""".formatted(productId))
+                .andExpect(status().isCreated());
+
+        send(get("/users/me"), customer, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles[0]").value("CUSTOMER"))
+                .andExpect(jsonPath("$.email").isNotEmpty())
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.addresses[0].city").value("Kolkata"))
+                .andExpect(jsonPath("$.cart.totalPrice").value(36.00));
+    }
+
+    @Test
+    void theProfileTellsSellersAndAdminsApart() throws Exception {
+        send(get("/users/me"), seller, null)
+                .andExpect(jsonPath("$.roles[0]").value("SELLER"));
+        send(get("/users/me"), admin, null)
+                .andExpect(jsonPath("$.roles[0]").value("ADMIN"));
+    }
+
+    @Test
+    void theProfileNeedsAToken() throws Exception {
+        send(get("/users/me"), null, null)
+                .andExpect(status().isUnauthorized());
+    }
+
     private String newCustomer() throws Exception {
         String name = "c" + unique();
         send(post("/auth/register"), null, """

@@ -22,6 +22,6 @@ Protected routes need `Authorization: Bearer <token>`.
 | Access | Paths |
 | --- | --- |
 | Public | `/auth/*`, `/public/*`, `/actuator/health` |
-| Signed in | `/addresses`, `/cart`, `/orders` |
+| Signed in | `/users/me`, `/addresses`, `/cart`, `/orders` |
 | Seller | `/seller/*` |
 | Admin | `/admin/*` |
