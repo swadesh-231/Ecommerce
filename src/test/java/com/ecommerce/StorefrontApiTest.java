@@ -147,9 +147,11 @@ class StorefrontApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.roles[0]").value("CUSTOMER"))
                 .andExpect(jsonPath("$.email").isNotEmpty())
+                .andExpect(jsonPath("$.userId").isNumber())
+                .andExpect(jsonPath("$.userName").isNotEmpty())
                 .andExpect(jsonPath("$.password").doesNotExist())
-                .andExpect(jsonPath("$.addresses[0].city").value("Kolkata"))
-                .andExpect(jsonPath("$.cart.totalPrice").value(36.00));
+                .andExpect(jsonPath("$.addresses").doesNotExist())
+                .andExpect(jsonPath("$.cart").doesNotExist());
     }
 
     @Test

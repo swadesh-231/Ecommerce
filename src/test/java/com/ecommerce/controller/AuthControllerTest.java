@@ -25,7 +25,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-import java.util.List;
 import java.util.Set;
 
 import static org.hamcrest.Matchers.containsString;
@@ -61,7 +60,7 @@ class AuthControllerTest {
     @Test
     void registerReturnsCreatedWithoutAToken() throws Exception {
         when(authService.registerUser(new UserRequest("john", "john@example.com", "password123")))
-                .thenReturn(new UserResponse(1L, "john", "john@example.com", Set.of(Role.CUSTOMER), List.of(), null));
+                .thenReturn(new UserResponse(1L, "john", "john@example.com", Set.of(Role.CUSTOMER)));
 
         mockMvc.perform(json("/auth/register", REGISTER_BODY))
                 .andExpect(status().isCreated())
