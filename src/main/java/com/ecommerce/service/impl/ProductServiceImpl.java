@@ -146,7 +146,6 @@ public class ProductServiceImpl implements ProductService {
         if (orderItemRepository.existsByProduct(product)) {
             throw new ResourceInUseException("Product", "productId", productId, "an order");
         }
-        // the cart items themselves are removed by the cascade on Product.cartItems
         cartItemRepository.findByProduct(product).forEach(item ->
                 item.getCart().setTotalPrice(item.getCart().getTotalPrice().subtract(lineTotal(item))));
         productRepository.delete(product);
