@@ -30,6 +30,11 @@ public class ProductController {
                 keyword, category, pageNumber, pageSize, sortBy, sortOrder));
     }
 
+    @GetMapping("/products/{productId}")
+    public ResponseEntity<ProductResponse> getProduct(@PathVariable Long productId) {
+        return ResponseEntity.ok(productService.getProductById(productId));
+    }
+
     @GetMapping("/categories/{categoryId}/products")
     public ResponseEntity<PageResponse<ProductResponse>> getProductsByCategory(
             @PathVariable Long categoryId,

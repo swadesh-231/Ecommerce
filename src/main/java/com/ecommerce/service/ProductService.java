@@ -20,6 +20,8 @@ public interface ProductService {
 
     ProductResponse getProduct(Long productId, User user);
 
+    ProductResponse getProductById(Long productId);
+
     ProductResponse updateProduct(Long productId, ProductRequest request, User user);
 
     ProductResponse updateProductImage(Long productId, MultipartFile image, User user);

@@ -102,6 +102,11 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    public ProductResponse getProductById(Long productId) {
+        return productMapper.toResponse(findProduct(productId));
+    }
+
+    @Override
     @Transactional
     public ProductResponse updateProduct(Long productId, ProductRequest request, User user) {
         Product product = findManageableProduct(productId, user, "update");
@@ -189,9 +194,13 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new ResourceNotFoundException("Category", "categoryId", categoryId));
     }
 
-    private Product findManageableProduct(Long productId, User user, String action) {
-        Product product = productRepository.findById(productId)
+    private Product findProduct(Long productId) {
+        return productRepository.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product", "productId", productId));
+    }
+
+    private Product findManageableProduct(Long productId, User user, String action) {
+        Product product = findProduct(productId);
         if (!product.getUser().equals(user) && !user.getRoles().contains(Role.ADMIN)) {
             throw new UnauthorizedActionException(action, "product", productId);
         }
