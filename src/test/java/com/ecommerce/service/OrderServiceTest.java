@@ -14,7 +14,6 @@ import com.ecommerce.exception.EmptyCartException;
 import com.ecommerce.exception.InsufficientStockException;
 import com.ecommerce.exception.InvalidOrderStatusException;
 import com.ecommerce.exception.UnauthorizedActionException;
-import com.ecommerce.exception.UnsupportedPaymentMethodException;
 import com.ecommerce.mapper.AddressMapperImpl;
 import com.ecommerce.mapper.OrderMapperImpl;
 import com.ecommerce.mapper.ProductMapperImpl;
@@ -67,13 +66,6 @@ class OrderServiceTest {
     void setUp() {
         orderService = new OrderServiceImpl(orderRepository, orderItemRepository, cartRepository,
                 productRepository, addressRepository, new OrderMapperImpl(new ProductMapperImpl(), new AddressMapperImpl()));
-    }
-
-    @Test
-    void onlyCashOnDeliveryIsAccepted() {
-        assertThatThrownBy(() -> orderService.placeOrder(new OrderRequest(4L, PaymentMode.UPI), customer))
-                .isInstanceOf(UnsupportedPaymentMethodException.class);
-        verifyNoInteractions(cartRepository, orderRepository);
     }
 
     @Test

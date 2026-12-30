@@ -20,4 +20,6 @@ public interface OrderService {
                                                 String sortBy, String sortOrder);
 
     OrderResponse updateStatus(Long orderId, OrderStatus status, User user);
+
+    void cancelUnpaidOrder(Long orderId);
 }

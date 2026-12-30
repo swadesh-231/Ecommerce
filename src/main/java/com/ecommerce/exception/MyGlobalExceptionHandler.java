@@ -119,6 +119,21 @@ public class MyGlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_REQUEST, e);
     }
 
+    @ExceptionHandler(OrderNotPayableException.class)
+    public ResponseEntity<ApiResponse<Void>> myOrderNotPayableException(OrderNotPayableException e) {
+        return buildResponse(HttpStatus.CONFLICT, e);
+    }
+
+    @ExceptionHandler(InvalidWebhookSignatureException.class)
+    public ResponseEntity<ApiResponse<Void>> myInvalidWebhookSignatureException(InvalidWebhookSignatureException e) {
+        return buildResponse(HttpStatus.BAD_REQUEST, e);
+    }
+
+    @ExceptionHandler(PaymentGatewayException.class)
+    public ResponseEntity<ApiResponse<Void>> myPaymentGatewayException(PaymentGatewayException e) {
+        return buildResponse(HttpStatus.BAD_GATEWAY, e);
+    }
+
     private ResponseEntity<ApiResponse<Void>> buildResponse(HttpStatus status, RuntimeException e) {
         ApiError error = new ApiError(status.name(), e.getMessage(), List.of());
         return new ResponseEntity<>(ApiResponse.failure(Instant.now(), error), status);

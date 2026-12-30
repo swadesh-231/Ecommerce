@@ -21,7 +21,6 @@ import com.ecommerce.exception.InsufficientStockException;
 import com.ecommerce.exception.InvalidOrderStatusException;
 import com.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.exception.UnauthorizedActionException;
-import com.ecommerce.exception.UnsupportedPaymentMethodException;
 import com.ecommerce.lib.PageRequests;
 import com.ecommerce.mapper.OrderMapper;
 import com.ecommerce.repository.AddressRepository;
@@ -59,10 +58,6 @@ public class OrderServiceImpl implements OrderService {
     @Override
     @Transactional
     public OrderResponse placeOrder(OrderRequest request, User user) {
-        if (request.paymentMethod() != PaymentMode.CASH_ON_DELIVERY) {
-            throw new UnsupportedPaymentMethodException(
-                    String.valueOf(request.paymentMethod()), PaymentMode.CASH_ON_DELIVERY.name());
-        }
         Address address = findOwnAddress(request.addressId(), user);
         Cart cart = cartRepository.findWithLockByUser(user)
                 .orElseThrow(() -> new EmptyCartException("userId", user.getUserId()));
@@ -75,7 +70,9 @@ public class OrderServiceImpl implements OrderService {
                 .email(user.getEmail())
                 .address(address)
                 .orderDate(LocalDate.now())
-                .orderStatus(OrderStatus.ACCEPTED)
+                .orderStatus(request.paymentMethod() == PaymentMode.CASH_ON_DELIVERY
+                        ? OrderStatus.ACCEPTED
+                        : OrderStatus.PENDING)
                 .totalAmount(BigDecimal.ZERO)
                 .build();
         order.attachPayment(Payment.builder()
@@ -163,6 +160,19 @@ public class OrderServiceImpl implements OrderService {
         return orderMapper.toResponse(order);
     }
 
+    @Override
+    @Transactional
+    public void cancelUnpaidOrder(Long orderId) {
+        Order order = orderRepository.findWithLockByOrderId(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order", "orderId", orderId));
+        if (order.getOrderStatus() != OrderStatus.PENDING) {
+            return;
+        }
+        restock(order);
+        order.setOrderStatus(OrderStatus.CANCELLED);
+        updatePaymentStatus(order.getPayment(), OrderStatus.CANCELLED);
+    }
+
     private Address findOwnAddress(Long addressId, User user) {
         Address address = addressRepository.findById(addressId)
                 .orElseThrow(() -> new ResourceNotFoundException("Address", "addressId", addressId));
@@ -193,7 +203,7 @@ public class OrderServiceImpl implements OrderService {
         }
         if (status == OrderStatus.DELIVERED) {
             payment.setPaymentStatus(PaymentStatus.SUCCESS);
-        } else if (status == OrderStatus.CANCELLED) {
+        } else if (status == OrderStatus.CANCELLED && payment.getPaymentStatus() != PaymentStatus.SUCCESS) {
             payment.setPaymentStatus(PaymentStatus.FAILED);
         }
     }

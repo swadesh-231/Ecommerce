@@ -33,6 +33,9 @@ public class Payment {
     @Enumerated(EnumType.STRING)
     private PaymentStatus paymentStatus;
 
+    @Column(unique = true)
+    private String pgOrderId;
+
     private String pgPaymentId;
     private String pgStatus;
     private String pgResponseMessage;

@@ -4,11 +4,13 @@ import com.ecommerce.entity.enums.OrderStatus;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.Email;
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.*;
 import org.hibernate.Hibernate;
+import org.hibernate.annotations.CreationTimestamp;
 
 @Entity
 @Table(name = "orders")
@@ -40,6 +42,10 @@ public class Order {
 
     @Column(nullable = false)
     private LocalDate orderDate;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
 
     @OneToOne(fetch = FetchType.LAZY, cascade = {CascadeType.PERSIST, CascadeType.MERGE})
     @JoinColumn(name = "payment_id", unique = true)

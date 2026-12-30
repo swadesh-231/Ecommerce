@@ -1,5 +1,6 @@
 package com.ecommerce.repository;
 
+import com.ecommerce.dto.PaymentSummaryResponse;
 import com.ecommerce.entity.Address;
 import com.ecommerce.entity.Order;
 import com.ecommerce.entity.User;
@@ -14,6 +15,9 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 
 @Repository
@@ -30,6 +34,16 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     boolean existsByAddress(Address address);
 
-    @Query("select coalesce(sum(o.totalAmount), 0) from Order o where o.orderStatus <> :excluded")
-    BigDecimal sumTotalAmountExcluding(@Param("excluded") OrderStatus excluded);
+    @Query("select coalesce(sum(o.totalAmount), 0) from Order o where o.orderStatus not in :excluded")
+    BigDecimal sumTotalAmountExcluding(@Param("excluded") Collection<OrderStatus> excluded);
+
+    @Query("select new com.ecommerce.dto.PaymentSummaryResponse(o.user.userId, o.totalAmount, o.orderStatus, "
+            + "p.paymentMethod, p.paymentStatus, p.pgOrderId) from Order o join o.payment p where o.orderId = :orderId")
+    Optional<PaymentSummaryResponse> findPaymentSummary(@Param("orderId") Long orderId);
+
+    @Query("select o.orderId from Order o join o.payment p where p.pgOrderId = :pgOrderId")
+    Optional<Long> findOrderIdByPgOrderId(@Param("pgOrderId") String pgOrderId);
+
+    @Query("select o.orderId from Order o where o.orderStatus = :status and o.createdAt < :cutoff")
+    List<Long> findIdsByStatusCreatedBefore(@Param("status") OrderStatus status, @Param("cutoff") Instant cutoff);
 }

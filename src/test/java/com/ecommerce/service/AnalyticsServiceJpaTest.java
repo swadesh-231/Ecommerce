@@ -43,12 +43,13 @@ class AnalyticsServiceJpaTest {
         entityManager.persist(address);
         persistOrder(customer, address, OrderStatus.ACCEPTED, "20.50");
         persistOrder(customer, address, OrderStatus.CANCELLED, "99.00");
+        persistOrder(customer, address, OrderStatus.PENDING, "55.00");
         entityManager.flush();
 
         AnalyticsResponse analytics = analyticsService.getAnalytics();
 
         assertThat(analytics.totalRevenue()).isEqualByComparingTo("20.50");
-        assertThat(analytics.totalOrders()).isEqualTo(2);
+        assertThat(analytics.totalOrders()).isEqualTo(3);
     }
 
     private void persistOrder(User customer, Address address, OrderStatus status, String amount) {

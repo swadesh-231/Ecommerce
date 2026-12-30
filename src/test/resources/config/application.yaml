@@ -38,6 +38,11 @@ app:
     private-key: test-private-key
     url-endpoint: https://ik.imagekit.io/test
 
+  razorpay:
+    key-id: rzp_test_key
+    key-secret: test-razorpay-key-secret
+    webhook-secret: test-razorpay-webhook-secret
+
   admin:
     email: admin@example.com
     password: test-password
