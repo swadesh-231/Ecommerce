@@ -60,6 +60,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/webhooks/razorpay").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/seller/**").hasRole("SELLER")
+                        .requestMatchers("/delivery-partner/**").hasRole("DELIVERY_PARTNER")
                         .anyRequest().authenticated())
                 .exceptionHandling(exConfig -> exConfig
                         .authenticationEntryPoint(authEntryPointJwt)

@@ -134,6 +134,16 @@ public class MyGlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_GATEWAY, e);
     }
 
+    @ExceptionHandler(DeliveryNotAvailableException.class)
+    public ResponseEntity<ApiResponse<Void>> myDeliveryNotAvailableException(DeliveryNotAvailableException e) {
+        return buildResponse(HttpStatus.CONFLICT, e);
+    }
+
+    @ExceptionHandler(InvalidDeliveryStatusException.class)
+    public ResponseEntity<ApiResponse<Void>> myInvalidDeliveryStatusException(InvalidDeliveryStatusException e) {
+        return buildResponse(HttpStatus.CONFLICT, e);
+    }
+
     private ResponseEntity<ApiResponse<Void>> buildResponse(HttpStatus status, RuntimeException e) {
         ApiError error = new ApiError(status.name(), e.getMessage(), List.of());
         return new ResponseEntity<>(ApiResponse.failure(Instant.now(), error), status);

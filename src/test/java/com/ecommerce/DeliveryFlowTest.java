@@ -1,6 +1,9 @@
 package com.ecommerce;
 
 import com.ecommerce.dto.RazorpayPaymentResponse;
+import com.ecommerce.entity.User;
+import com.ecommerce.entity.enums.Role;
+import com.ecommerce.repository.UserRepository;
 import com.ecommerce.service.RazorpayService;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,6 +14,7 @@ import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -20,17 +24,23 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:delivery;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1")
@@ -45,6 +55,10 @@ class DeliveryFlowTest {
     private MockMvc mockMvc;
     @Autowired
     private JdbcTemplate jdbcTemplate;
+    @Autowired
+    private UserRepository userRepository;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
     @MockitoSpyBean
     private RazorpayService razorpayService;
 
@@ -125,6 +139,179 @@ class DeliveryFlowTest {
         setOrderStatus(orderId, "DELIVERED");
 
         assertThat(deliveries(orderId)).containsExactly("CANCELLED");
+    }
+
+    @Test
+    void thePartnerAcceptsSeesTheAddressAndDeliversTheOrder() throws Exception {
+        String partner = partner();
+        Integer orderId = paidOrder();
+        Integer deliveryId = deliveryOf(orderId);
+
+        String available = body(send(get("/delivery-partner/deliveries/available?pageSize=100&sortOrder=desc"),
+                partner, null).andExpect(status().isOk()));
+        assertThat(JsonPath.<List<Integer>>read(available, "$.content[*].orderId")).contains(orderId);
+        assertThat(available).doesNotContain("Main Street", "22.5726", "@example.com");
+
+        send(post("/delivery-partner/deliveries/{id}/accept", deliveryId), partner, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("ACCEPTED"));
+        send(get("/delivery-partner/deliveries/{id}", deliveryId), partner, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.customerName").isNotEmpty())
+                .andExpect(jsonPath("$.address.street").value("Main Street"))
+                .andExpect(jsonPath("$.address.latitude").value(22.5726))
+                .andExpect(jsonPath("$.address.longitude").value(88.3639))
+                .andExpect(jsonPath("$.navigationUrl")
+                        .value("https://www.google.com/maps/dir/?api=1&destination=22.5726%2C88.3639"));
+        String mine = body(send(get("/delivery-partner/deliveries?pageSize=100"), partner, null)
+                .andExpect(status().isOk()));
+        assertThat(JsonPath.<List<Integer>>read(mine, "$.content[*].deliveryId")).contains(deliveryId);
+
+        advance(deliveryId, partner, "PICKED_UP").andExpect(status().isOk());
+        assertOrderStatus(orderId, "SHIPPED");
+        advance(deliveryId, partner, "OUT_FOR_DELIVERY").andExpect(status().isOk());
+        advance(deliveryId, partner, "DELIVERED")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.deliveredAt").isNotEmpty());
+        assertOrderStatus(orderId, "DELIVERED");
+        send(get("/delivery-partner/deliveries/{id}", deliveryId), partner, null)
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void onlyOnePartnerWinsASimultaneousAccept() throws Exception {
+        String first = partner();
+        String second = secondPartner();
+
+        for (int round = 0; round < 5; round++) {
+            Integer deliveryId = deliveryOf(paidOrder());
+            CountDownLatch start = new CountDownLatch(1);
+            CompletableFuture<Integer> one = accept(deliveryId, first, start);
+            CompletableFuture<Integer> two = accept(deliveryId, second, start);
+            start.countDown();
+
+            assertThat(List.of(one.join(), two.join())).containsExactlyInAnyOrder(200, 409);
+        }
+    }
+
+    @Test
+    void onlyTheAssignedPartnerCanSeeOrMoveADelivery() throws Exception {
+        String assigned = partner();
+        String other = secondPartner();
+        Integer deliveryId = deliveryOf(paidOrder());
+
+        send(get("/delivery-partner/deliveries/{id}", deliveryId), assigned, null)
+                .andExpect(status().isForbidden());
+        send(post("/delivery-partner/deliveries/{id}/accept", deliveryId), assigned, null)
+                .andExpect(status().isOk());
+
+        send(get("/delivery-partner/deliveries/{id}", deliveryId), other, null)
+                .andExpect(status().isForbidden());
+        advance(deliveryId, other, "PICKED_UP").andExpect(status().isForbidden());
+        for (String outsider : new String[]{customer, admin}) {
+            send(get("/delivery-partner/deliveries/available"), outsider, null).andExpect(status().isForbidden());
+            send(get("/delivery-partner/deliveries/{id}", deliveryId), outsider, null)
+                    .andExpect(status().isForbidden());
+        }
+        send(get("/delivery-partner/deliveries/available"), null, null).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void statusesMoveOneStepAtATimeAndNeverBackwards() throws Exception {
+        String partner = partner();
+        Integer deliveryId = deliveryOf(paidOrder());
+        send(post("/delivery-partner/deliveries/{id}/accept", deliveryId), partner, null)
+                .andExpect(status().isOk());
+
+        for (String next : new String[]{"DELIVERED", "OUT_FOR_DELIVERY", "AVAILABLE", "CANCELLED", "ACCEPTED"}) {
+            advance(deliveryId, partner, next).andExpect(status().isConflict());
+        }
+        advance(deliveryId, partner, "PICKED_UP").andExpect(status().isOk());
+        advance(deliveryId, partner, "PICKED_UP").andExpect(status().isConflict());
+    }
+
+    @Test
+    void aCancelledOrderCannotBeAcceptedOrAdvanced() throws Exception {
+        String partner = partner();
+        Integer unassigned = paidOrder();
+        Integer assigned = paidOrder();
+        send(post("/delivery-partner/deliveries/{id}/accept", deliveryOf(assigned)), partner, null)
+                .andExpect(status().isOk());
+
+        setOrderStatus(unassigned, "CANCELLED");
+        setOrderStatus(assigned, "CANCELLED");
+
+        send(post("/delivery-partner/deliveries/{id}/accept", deliveryOf(unassigned)), partner, null)
+                .andExpect(status().isConflict());
+        advance(deliveryOf(assigned), partner, "PICKED_UP").andExpect(status().isConflict());
+        send(get("/delivery-partner/deliveries/{id}", deliveryOf(assigned)), partner, null)
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void markingAnAssignedOrderDeliveredByHandCompletesItsDelivery() throws Exception {
+        String partner = partner();
+        Integer orderId = paidOrder();
+        send(post("/delivery-partner/deliveries/{id}/accept", deliveryOf(orderId)), partner, null)
+                .andExpect(status().isOk());
+
+        setOrderStatus(orderId, "DELIVERED");
+
+        assertThat(deliveries(orderId)).containsExactly("DELIVERED");
+    }
+
+    @Test
+    void anUnknownDeliveryIsNotFound() throws Exception {
+        send(post("/delivery-partner/deliveries/{id}/accept", 999999), partner(), null)
+                .andExpect(status().isNotFound());
+    }
+
+    private String partner() throws Exception {
+        return login("delivery@example.com", "test-password");
+    }
+
+    private String secondPartner() throws Exception {
+        String email = "second-partner@example.com";
+        if (!userRepository.existsByEmail(email)) {
+            userRepository.save(User.builder()
+                    .userName("partner_two")
+                    .email(email)
+                    .password(passwordEncoder.encode("test-password"))
+                    .roles(new HashSet<>(Set.of(Role.DELIVERY_PARTNER)))
+                    .build());
+        }
+        return login(email, "test-password");
+    }
+
+    private Integer deliveryOf(Integer orderId) {
+        return jdbcTemplate.queryForObject(
+                "select delivery_id from deliveries where order_id = ?", Integer.class, orderId);
+    }
+
+    private CompletableFuture<Integer> accept(Integer deliveryId, String token, CountDownLatch start) {
+        return CompletableFuture.supplyAsync(() -> {
+            try {
+                start.await();
+                return send(post("/delivery-partner/deliveries/{id}/accept", deliveryId), token, null)
+                        .andReturn().getResponse().getStatus();
+            } catch (Exception e) {
+                throw new IllegalStateException(e);
+            }
+        });
+    }
+
+    private ResultActions advance(Integer deliveryId, String token, String next) throws Exception {
+        return send(put("/delivery-partner/deliveries/{id}/status", deliveryId), token, """
+                {"status": "%s"}""".formatted(next));
+    }
+
+    private void assertOrderStatus(Integer orderId, String expected) throws Exception {
+        send(get("/orders/{orderId}", orderId), customer, null)
+                .andExpect(jsonPath("$.orderStatus").value(expected));
+    }
+
+    private String body(ResultActions result) throws Exception {
+        return result.andReturn().getResponse().getContentAsString();
     }
 
     private List<String> deliveries(Integer orderId) {
