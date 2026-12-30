@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -60,14 +61,25 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public AuthTokens refreshToken(String refreshToken) {
         if (!jwtService.validateRefreshToken(refreshToken)) {
-            throw new InvalidTokenException("refresh", "it is invalid or expired");
+            throw invalidRefreshToken();
         }
-        String email = jwtService.getUsernameFromRefreshToken(refreshToken);
-        CustomUserDetails userDetails = (CustomUserDetails) customUserDetailsService.loadUserByUsername(email);
+        CustomUserDetails userDetails = loadTokenOwner(jwtService.getUsernameFromRefreshToken(refreshToken));
         if (!userDetails.isEnabled()) {
             throw new InvalidTokenException("refresh", "the account is disabled");
         }
         return new AuthTokens(jwtService.generateAccessToken(userDetails.user()), refreshToken);
+    }
+
+    private CustomUserDetails loadTokenOwner(String email) {
+        try {
+            return (CustomUserDetails) customUserDetailsService.loadUserByUsername(email);
+        } catch (UsernameNotFoundException ex) {
+            throw invalidRefreshToken();
+        }
+    }
+
+    private InvalidTokenException invalidRefreshToken() {
+        return new InvalidTokenException("refresh", "it is invalid or expired");
     }
 
     private String normalizeEmail(String email) {

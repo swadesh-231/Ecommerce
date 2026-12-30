@@ -21,6 +21,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -150,6 +151,27 @@ class AuthServiceTest {
         assertThatThrownBy(() -> authService.refreshToken("refresh"))
                 .isInstanceOf(InvalidTokenException.class)
                 .hasMessage("Invalid refresh token: the account is disabled");
+        verify(jwtService, never()).generateAccessToken(any());
+    }
+
+    @Test
+    void refreshRejectsAMissingToken() {
+        assertThatThrownBy(() -> authService.refreshToken(null))
+                .isInstanceOf(InvalidTokenException.class)
+                .hasMessage("Invalid refresh token: it is invalid or expired");
+        verifyNoInteractions(customUserDetailsService);
+    }
+
+    @Test
+    void refreshRejectsADeletedAccountWithoutNamingIt() {
+        when(jwtService.validateRefreshToken("refresh")).thenReturn(true);
+        when(jwtService.getUsernameFromRefreshToken("refresh")).thenReturn("john@example.com");
+        when(customUserDetailsService.loadUserByUsername("john@example.com"))
+                .thenThrow(new UsernameNotFoundException("User not found with email: john@example.com"));
+
+        assertThatThrownBy(() -> authService.refreshToken("refresh"))
+                .isInstanceOf(InvalidTokenException.class)
+                .hasMessage("Invalid refresh token: it is invalid or expired");
         verify(jwtService, never()).generateAccessToken(any());
     }
 }
