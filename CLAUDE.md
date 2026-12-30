@@ -31,7 +31,7 @@ There is no linter or formatter configured. Tests run on in-memory H2 with dummy
 
 Package root is `com.ecommerce`. It is layered by type: `controller/`, `service/` (+ `service/impl/`), `repository/`, `entity/` (+ `entity/enums/`), `dto/`, `mapper/`, `exception/`, `config/`, `lib/` (`AuthUtil`, the logged-in `User`) and `security/` (config, JWT filter/service, `UserDetails`, `AuthService`).
 
-**Web and security:** every URL is prefixed with `server.servlet.context-path` (`/api/v1`), so controller mappings and security matchers leave it out. `/auth/**` (register, login, refresh, logout), `GET /public/**`, `GET /actuator/health` and `POST /webhooks/razorpay` are public (the webhook is authenticated by its `X-Razorpay-Signature`), everything else needs a `Bearer` access token. `/admin/**` needs `ADMIN` and `/seller/**` needs `SELLER`. The token subject is the user's email, and authorities are `ROLE_<name>`, one per role. Self-registration always assigns `CUSTOMER`; the other roles only come from startup seeding.
+**Web and security:** every URL is prefixed with `server.servlet.context-path` (`/api/v1`), so controller mappings and security matchers leave it out. `/auth/**` (register, login, refresh, logout), `GET /public/**`, `GET /actuator/health`, `GET /ws` and `POST /webhooks/razorpay` are public (the webhook is authenticated by its `X-Razorpay-Signature`), everything else needs a `Bearer` access token. `/admin/**` needs `ADMIN`, `/seller/**` needs `SELLER` and `/delivery-partner/**` needs `DELIVERY_PARTNER`. The token subject is the user's email, and authorities are `ROLE_<name>`, one per role. Self-registration always assigns `CUSTOMER`; the other roles only come from startup seeding.
 
 **Refresh token:** it travels only in the `refreshToken` cookie, never in a request or response body. `security/cookie/RefreshTokenCookieService` is the only place the cookie is built and cleared; its path is the context path plus `/auth`. `/auth/refresh` returns a new access token and leaves the cookie alone (no rotation), and logout clears it without revoking the token.
 
@@ -55,5 +55,12 @@ Package root is `com.ecommerce`. It is layered by type: `controller/`, `service/
 - `/orders/{orderId}/payment/verify` and the webhook can arrive in either order or twice. Every payment change happens after `findWithLockByOrderId`, and a `SUCCESS` payment is never downgraded.
 - Before the lock, read through projections (`findPaymentSummary`), not entities: open-in-view would hand the locked query the stale copy.
 - Razorpay HTTP calls stay outside database transactions.
+
+**Delivery:** `DeliveryServiceImpl` holds the rules.
+- `PaymentServiceImpl.recordCapture` creates the `Delivery` when an order moves from `PENDING` to `ACCEPTED`; cash on delivery orders get none. `Delivery` owns the link to `Order`, which has no field for it.
+- `Delivery.status` is separate from `Order.orderStatus` and only moves one step at a time. `PICKED_UP` and `DELIVERED` move the order forward, and `OrderServiceImpl.updateStatus` closes the delivery on `CANCELLED` or `DELIVERED`.
+- Every delivery change locks the order row (`findWithLockByOrderId`) before loading the `Delivery`.
+- `DeliveryResponse` carries no customer details; only the assigned partner of an active delivery gets `DeliveryDetailResponse`.
+- `DeliveryNotifier` sends to `/topic/deliveries/available` after commit. STOMP clients are authenticated on `CONNECT` by `security/websocket/StompAuthInterceptor`, not by the HTTP filter.
 
 **ImageKit:** `config/ImageKitConfig` exposes an `ImageKitClient` bean built from the private key.

@@ -24,6 +24,7 @@ Protected routes need `Authorization: Bearer <token>`.
 | Public | `/auth/*`, `/public/*`, `/actuator/health`, `/webhooks/razorpay` (signed by Razorpay) |
 | Signed in | `/users/me`, `/addresses`, `/cart`, `/orders` |
 | Seller | `/seller/*` |
+| Delivery partner | `/delivery-partner/*`, WebSocket `/ws` |
 | Admin | `/admin/*` |
 
 ## Authentication
@@ -57,3 +58,23 @@ Set up in the Razorpay dashboard:
 - Add a webhook to `https://<your-host>/api/v1/webhooks/razorpay` for `payment.captured` and `payment.failed`, with the secret in `RAZORPAY_WEBHOOK_SECRET`. Local testing needs a public tunnel.
 
 Refunds are manual. A payment that arrives for a cancelled order is stored as `SUCCESS` on that order so you can refund it from the dashboard.
+
+## Delivery
+
+A delivery is created when Razorpay captures the payment of an online order. Cash on delivery orders get none.
+
+| Endpoint | Success |
+| --- | --- |
+| `GET /delivery-partner/deliveries/available` | page of unclaimed deliveries |
+| `POST /delivery-partner/deliveries/{deliveryId}/accept` | the delivery is yours, or 409 if it is taken |
+| `GET /delivery-partner/deliveries` | page of your deliveries |
+| `GET /delivery-partner/deliveries/{deliveryId}` | customer name, address and `navigationUrl` |
+| `PUT /delivery-partner/deliveries/{deliveryId}/status` | body `{"status": "PICKED_UP"}` |
+
+Status moves one step at a time: `ACCEPTED`, `PICKED_UP`, `OUT_FOR_DELIVERY`, `DELIVERED`. `PICKED_UP` marks the order `SHIPPED` and `DELIVERED` marks it `DELIVERED`. Cancelling an order cancels its delivery. The address is shown only to the assigned partner, and only until the delivery ends.
+
+Addresses take optional `latitude` and `longitude` (send both or neither). Without them `navigationUrl` searches for the written address.
+
+### Notifications
+
+Connect a STOMP client to `ws://localhost:8080/api/v1/ws` with the header `Authorization: Bearer <token>` on the `CONNECT` frame, then subscribe to `/topic/deliveries/available`. Only delivery partners can connect, and clients cannot send messages. Each message holds `deliveryId`, `orderId`, `status` and timestamps. Messages are not stored, so load the available list after connecting.
