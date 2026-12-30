@@ -28,6 +28,7 @@ dependencies {
     implementation("io.github.cdimascio:java-dotenv:5.2.2")
     implementation("io.imagekit:image-kit-java:3.0.0")
     implementation 'org.mapstruct:mapstruct:1.6.3'
+    implementation 'com.razorpay:razorpay-java:1.4.11'
     compileOnly 'org.projectlombok:lombok'
     runtimeOnly 'org.postgresql:postgresql'
     implementation 'io.jsonwebtoken:jjwt-api:0.13.0'
