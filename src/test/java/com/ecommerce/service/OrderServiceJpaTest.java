@@ -16,6 +16,7 @@ import com.ecommerce.entity.enums.PaymentMode;
 import com.ecommerce.entity.enums.PaymentStatus;
 import com.ecommerce.entity.enums.Role;
 import com.ecommerce.exception.UnauthorizedActionException;
+import com.ecommerce.mapper.AddressMapperImpl;
 import com.ecommerce.mapper.OrderMapperImpl;
 import com.ecommerce.mapper.ProductMapperImpl;
 import com.ecommerce.service.impl.OrderServiceImpl;
@@ -33,7 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 
 @DataJpaTest
-@Import({OrderServiceImpl.class, OrderMapperImpl.class, ProductMapperImpl.class})
+@Import({OrderServiceImpl.class, OrderMapperImpl.class, ProductMapperImpl.class, AddressMapperImpl.class})
 class OrderServiceJpaTest {
 
     @Autowired

@@ -40,7 +40,7 @@ class OrderControllerTest {
     private static final String BODY = """
             {"addressId": 4, "paymentMethod": "CASH_ON_DELIVERY"}""";
     private static final OrderResponse RESPONSE = new OrderResponse(20L, "john@example.com", List.of(),
-            LocalDate.of(2026, 1, 1), null, BigDecimal.TEN, OrderStatus.ACCEPTED, 4L);
+            LocalDate.of(2026, 1, 1), null, BigDecimal.TEN, OrderStatus.ACCEPTED, 4L, null);
 
     @Autowired
     private MockMvc mockMvc;

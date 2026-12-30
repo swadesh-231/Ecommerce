@@ -121,6 +121,20 @@ class StorefrontApiTest {
                 .andExpect(jsonPath("$.error.message").value("Order not found with orderId: 999999"));
     }
 
+    @Test
+    void aSellerSeesWhereToShipAnOrder() throws Exception {
+        String customer = newCustomer();
+        Integer orderId = placeOrder(customer);
+
+        send(get("/seller/orders?sortBy=orderId&sortOrder=desc"), seller, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].orderId").value(orderId))
+                .andExpect(jsonPath("$.content[0].shippingAddress.street").value("Main Street"))
+                .andExpect(jsonPath("$.content[0].shippingAddress.pincode").value("700001"));
+        send(get("/orders/{orderId}", orderId), customer, null)
+                .andExpect(jsonPath("$.shippingAddress.city").value("Kolkata"));
+    }
+
     private String newCustomer() throws Exception {
         String name = "c" + unique();
         send(post("/auth/register"), null, """

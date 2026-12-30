@@ -210,7 +210,8 @@ public class OrderServiceImpl implements OrderService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         OrderResponse response = orderMapper.toResponse(order);
         return new OrderResponse(response.orderId(), response.email(), items, response.orderDate(),
-                response.payment(), amount, response.orderStatus(), response.addressId());
+                response.payment(), amount, response.orderStatus(), response.addressId(),
+                response.shippingAddress());
     }
 
     private PageRequest pageRequest(int pageNumber, int pageSize, String sortBy, String sortOrder) {

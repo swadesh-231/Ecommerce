@@ -11,11 +11,12 @@ import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 
-@Mapper(componentModel = "spring", uses = ProductMapper.class,
+@Mapper(componentModel = "spring", uses = {ProductMapper.class, AddressMapper.class},
         injectionStrategy = InjectionStrategy.CONSTRUCTOR, unmappedTargetPolicy = ReportingPolicy.ERROR)
 public interface OrderMapper {
 
     @Mapping(target = "addressId", source = "address.addressId")
+    @Mapping(target = "shippingAddress", source = "address")
     OrderResponse toResponse(Order order);
 
     OrderItemResponse toItemResponse(OrderItem orderItem);
