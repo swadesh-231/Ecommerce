@@ -56,8 +56,10 @@ All paths are relative to `/api/v1`. Send the access token as `Authorization: Be
 | Addresses | `/addresses`, `/users/addresses` | Signed in |
 | Cart | `/carts`, `/cart` | Signed in |
 | Orders | `/orders` | Signed in |
-| Seller | `/seller/products`, `/seller/orders` | Seller |
+| Seller | `/seller/categories`, `/seller/products`, `/seller/orders` | Seller |
 | Admin | `/admin/categories`, `/admin/products`, `/admin/orders`, `/admin/app/analytics` | Admin |
+
+Creating or updating a product under `/seller/products` takes `multipart/form-data`: `categoryId`, `productName`, `description`, `quantity`, `price`, `discount` and an `image` file (JPEG, PNG or WebP). The image is required on create and optional on update.
 
 Listing every address or cart (`GET /addresses`, `GET /carts`) is admin only. Registering creates a customer account. Cash on delivery is the only payment method for now.
 

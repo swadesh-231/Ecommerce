@@ -97,6 +97,11 @@ public class ProductServiceImpl implements ProductService {
     }
 
     @Override
+    public ProductResponse getProduct(Long productId, User user) {
+        return productMapper.toResponse(findManageableProduct(productId, user, "view"));
+    }
+
+    @Override
     @Transactional
     public ProductResponse updateProduct(Long productId, ProductRequest request, User user) {
         Product product = findManageableProduct(productId, user, "update");

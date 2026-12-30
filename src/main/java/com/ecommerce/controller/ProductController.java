@@ -28,7 +28,7 @@ public class ProductController {
     private final AuthUtil authUtil;
     private final ProductService productService;
 
-    @PostMapping({"/admin/products", "/seller/products"})
+    @PostMapping("/admin/products")
     public ResponseEntity<ProductResponse> createProduct(@Valid @RequestBody ProductRequest request) {
         User user = authUtil.loggedInUser();
         return new ResponseEntity<>(productService.createProduct(request, user), HttpStatus.CREATED);
@@ -78,17 +78,7 @@ public class ProductController {
                 null, null, pageNumber, pageSize, sortBy, sortOrder));
     }
 
-    @GetMapping("/seller/products")
-    public ResponseEntity<PageResponse<ProductResponse>> getAllProductsForSeller(
-            @RequestParam(defaultValue = AppConstants.PAGE_NUMBER) int pageNumber,
-            @RequestParam(defaultValue = AppConstants.PAGE_SIZE) int pageSize,
-            @RequestParam(defaultValue = AppConstants.SORT_PRODUCTS_BY) String sortBy,
-            @RequestParam(defaultValue = AppConstants.SORT_DIR) String sortOrder) {
-        User user = authUtil.loggedInUser();
-        return ResponseEntity.ok(productService.getSellerProducts(user, pageNumber, pageSize, sortBy, sortOrder));
-    }
-
-    @PutMapping({"/admin/products/{productId}", "/seller/products/{productId}"})
+    @PutMapping("/admin/products/{productId}")
     public ResponseEntity<ProductResponse> updateProduct(@PathVariable Long productId,
                                                          @Valid @RequestBody ProductRequest request) {
         User user = authUtil.loggedInUser();
@@ -103,7 +93,7 @@ public class ProductController {
         return ResponseEntity.ok(productService.updateProductImage(productId, image, user));
     }
 
-    @DeleteMapping({"/admin/products/{productId}", "/seller/products/{productId}"})
+    @DeleteMapping("/admin/products/{productId}")
     public ResponseEntity<String> deleteProduct(@PathVariable Long productId) {
         User user = authUtil.loggedInUser();
         return ResponseEntity.ok(productService.deleteProduct(productId, user));

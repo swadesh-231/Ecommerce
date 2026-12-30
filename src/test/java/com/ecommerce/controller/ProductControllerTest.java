@@ -71,21 +71,21 @@ class ProductControllerTest {
     }
 
     @Test
-    void aSellerCanCreateAProduct() throws Exception {
-        User seller = loggedIn(Role.SELLER);
-        when(productService.createProduct(REQUEST, seller)).thenReturn(RESPONSE);
+    void anAdminCanCreateAProduct() throws Exception {
+        User admin = loggedIn(Role.ADMIN);
+        when(productService.createProduct(REQUEST, admin)).thenReturn(RESPONSE);
 
-        mockMvc.perform(post("/seller/products").with(as(seller))
+        mockMvc.perform(post("/admin/products").with(as(admin))
                         .contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.productId").value(10));
     }
 
     @Test
-    void aCustomerCannotUseSellerOrAdminUrls() throws Exception {
+    void aCustomerCannotUseAdminUrls() throws Exception {
         User customer = loggedIn(Role.CUSTOMER);
 
-        mockMvc.perform(post("/seller/products").with(as(customer))
+        mockMvc.perform(post("/admin/products").with(as(customer))
                         .contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isForbidden());
         mockMvc.perform(delete("/admin/products/10").with(as(customer)))
@@ -95,7 +95,7 @@ class ProductControllerTest {
 
     @Test
     void createRejectsADiscountOverOneHundred() throws Exception {
-        mockMvc.perform(post("/seller/products").with(as(loggedIn(Role.SELLER)))
+        mockMvc.perform(post("/admin/products").with(as(loggedIn(Role.ADMIN)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(BODY.replace("15}", "101}")))
                 .andExpect(status().isBadRequest())

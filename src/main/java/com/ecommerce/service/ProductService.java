@@ -18,6 +18,8 @@ public interface ProductService {
     PageResponse<ProductResponse> getSellerProducts(User seller, int pageNumber, int pageSize,
                                                     String sortBy, String sortOrder);
 
+    ProductResponse getProduct(Long productId, User user);
+
     ProductResponse updateProduct(Long productId, ProductRequest request, User user);
 
     ProductResponse updateProductImage(Long productId, MultipartFile image, User user);

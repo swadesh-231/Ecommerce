@@ -1,5 +1,7 @@
 package com.ecommerce;
 
+import com.ecommerce.dto.ImageUploadResponse;
+import com.ecommerce.service.FileService;
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -7,11 +9,17 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -24,6 +32,9 @@ class EcommerceFlowTest {
     @Autowired
     private MockMvc mockMvc;
 
+    @MockitoBean
+    private FileService fileService;
+
     @Test
     void aCustomerCanBuyAProductAndTheAdminSeesTheSale() throws Exception {
         String admin = login("admin@example.com", "test-password");
@@ -35,9 +46,17 @@ class EcommerceFlowTest {
 
         Integer categoryId = read(send(post("/admin/categories"), admin, """
                 {"categoryName": "Books"}""").andExpect(status().isCreated()), "$.categoryId");
-        Integer productId = read(send(post("/seller/products"), seller, """
-                {"categoryId": %d, "productName": "Novel", "description": "A long story",
-                 "quantity": 5, "price": 20.00, "discount": 10}""".formatted(categoryId))
+        when(fileService.uploadImage(any(), eq("/products")))
+                .thenReturn(new ImageUploadResponse("https://ik.imagekit.io/test/novel.png", "novel-file"));
+        Integer productId = read(mockMvc.perform(multipart("/seller/products")
+                        .file(new MockMultipartFile("image", "a.png", "image/png", new byte[]{1}))
+                        .param("categoryId", categoryId.toString())
+                        .param("productName", "Novel")
+                        .param("description", "A long story")
+                        .param("quantity", "5")
+                        .param("price", "20.00")
+                        .param("discount", "10")
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer " + seller))
                 .andExpect(status().isCreated()), "$.productId");
         send(get("/public/products"), null, null)
                 .andExpect(status().isOk())
