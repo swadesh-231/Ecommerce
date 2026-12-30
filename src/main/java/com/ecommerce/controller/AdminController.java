@@ -1,7 +1,9 @@
 package com.ecommerce.controller;
 
 import com.ecommerce.constants.AppConstants;
+import com.ecommerce.dto.AddressResponse;
 import com.ecommerce.dto.AnalyticsResponse;
+import com.ecommerce.dto.CartResponse;
 import com.ecommerce.dto.CategoryRequest;
 import com.ecommerce.dto.CategoryResponse;
 import com.ecommerce.dto.OrderResponse;
@@ -11,7 +13,9 @@ import com.ecommerce.dto.ProductRequest;
 import com.ecommerce.dto.ProductResponse;
 import com.ecommerce.entity.User;
 import com.ecommerce.lib.AuthUtil;
+import com.ecommerce.service.AddressService;
 import com.ecommerce.service.AnalyticsService;
+import com.ecommerce.service.CartService;
 import com.ecommerce.service.CategoryService;
 import com.ecommerce.service.OrderService;
 import com.ecommerce.service.ProductService;
@@ -31,6 +35,8 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.List;
+
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/admin")
@@ -40,6 +46,8 @@ public class AdminController {
     private final ProductService productService;
     private final OrderService orderService;
     private final AnalyticsService analyticsService;
+    private final CartService cartService;
+    private final AddressService addressService;
 
     @PostMapping("/categories")
     public ResponseEntity<CategoryResponse> createCategory(@Valid @RequestBody CategoryRequest request) {
@@ -109,8 +117,24 @@ public class AdminController {
         return ResponseEntity.ok(orderService.updateStatus(orderId, request.status(), user));
     }
 
-    @GetMapping("/app/analytics")
+    @GetMapping("/analytics")
     public ResponseEntity<AnalyticsResponse> getAnalytics() {
         return ResponseEntity.ok(analyticsService.getAnalytics());
+    }
+
+    @GetMapping("/carts")
+    public ResponseEntity<List<CartResponse>> getCarts() {
+        return ResponseEntity.ok(cartService.getAllCarts());
+    }
+
+    @DeleteMapping("/carts/{cartId}/items/{productId}")
+    public ResponseEntity<String> removeCartItem(@PathVariable Long cartId, @PathVariable Long productId) {
+        User user = authUtil.loggedInUser();
+        return ResponseEntity.ok(cartService.deleteProductFromCart(cartId, productId, user));
+    }
+
+    @GetMapping("/addresses")
+    public ResponseEntity<List<AddressResponse>> getAddresses() {
+        return ResponseEntity.ok(addressService.getAddresses());
     }
 }

@@ -44,7 +44,7 @@ class ProductControllerTest {
         when(productService.getAllProducts("nov", null, 0, 10, "productId", "asc"))
                 .thenReturn(new PageResponse<>(List.of(RESPONSE), 0, 10, 1, 1));
 
-        mockMvc.perform(get("/public/products/keyword/nov"))
+        mockMvc.perform(get("/public/products?keyword=nov"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].productName").value("Novel"));
     }

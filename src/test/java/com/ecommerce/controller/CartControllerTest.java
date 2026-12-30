@@ -25,9 +25,11 @@ import java.util.List;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -51,18 +53,8 @@ class CartControllerTest {
 
     @Test
     void requestsWithoutATokenAreUnauthorized() throws Exception {
-        mockMvc.perform(get("/carts/users/cart")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/cart")).andExpect(status().isUnauthorized());
         verifyNoInteractions(cartService);
-    }
-
-    @Test
-    void listingEveryCartIsOnlyForAdmins() throws Exception {
-        mockMvc.perform(get("/carts").with(as(loggedIn(Role.CUSTOMER))))
-                .andExpect(status().isForbidden());
-        verifyNoInteractions(cartService);
-
-        mockMvc.perform(get("/carts").with(as(loggedIn(Role.ADMIN))))
-                .andExpect(status().isOk());
     }
 
     @Test
@@ -70,14 +62,18 @@ class CartControllerTest {
         User customer = loggedIn(Role.CUSTOMER);
         when(cartService.addProductToCart(10L, 2, customer)).thenReturn(RESPONSE);
 
-        mockMvc.perform(post("/carts/products/10/quantity/2").with(as(customer)))
+        mockMvc.perform(post("/cart/items").with(as(customer))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"productId": 10, "quantity": 2}"""))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.cartId").value(7));
     }
 
     @Test
     void aNegativeQuantityIsRejected() throws Exception {
-        mockMvc.perform(post("/carts/products/10/quantity/-2").with(as(loggedIn(Role.CUSTOMER))))
+        mockMvc.perform(post("/cart/items").with(as(loggedIn(Role.CUSTOMER)))
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                                {"productId": 10, "quantity": -2}"""))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.quantity").exists());
         verifyNoInteractions(cartService);
@@ -85,7 +81,7 @@ class CartControllerTest {
 
     @Test
     void anInvalidItemInTheListIsRejected() throws Exception {
-        mockMvc.perform(post("/cart/create").with(as(loggedIn(Role.CUSTOMER)))
+        mockMvc.perform(put("/cart").with(as(loggedIn(Role.CUSTOMER)))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 [{"productId": 10, "quantity": 1}, {"productId": 11, "quantity": 0}]"""))
@@ -96,9 +92,19 @@ class CartControllerTest {
 
     @Test
     void anUnknownOperationIsRejected() throws Exception {
-        mockMvc.perform(put("/cart/products/10/quantity/ad").with(as(loggedIn(Role.CUSTOMER))))
+        mockMvc.perform(put("/cart/items/10?operation=ad").with(as(loggedIn(Role.CUSTOMER))))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(cartService);
+    }
+
+    @Test
+    void aCustomerCanRemoveAnItem() throws Exception {
+        User customer = loggedIn(Role.CUSTOMER);
+        when(cartService.removeProductFromOwnCart(10L, customer)).thenReturn("Product removed");
+
+        mockMvc.perform(delete("/cart/items/10").with(as(customer)))
+                .andExpect(status().isOk())
+                .andExpect(content().string("Product removed"));
     }
 
     private User loggedIn(Role role) {

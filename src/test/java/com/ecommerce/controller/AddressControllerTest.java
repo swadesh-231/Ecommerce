@@ -61,7 +61,7 @@ class AddressControllerTest {
 
     @Test
     void requestsWithoutATokenAreUnauthorized() throws Exception {
-        mockMvc.perform(get("/users/addresses")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/addresses")).andExpect(status().isUnauthorized());
         mockMvc.perform(delete("/addresses/10")).andExpect(status().isUnauthorized());
         verifyNoInteractions(addressService);
     }
@@ -103,27 +103,11 @@ class AddressControllerTest {
     }
 
     @Test
-    void listingEveryAddressIsForbiddenForACustomer() throws Exception {
-        mockMvc.perform(get("/addresses").with(as(loggedIn(Role.CUSTOMER))))
-                .andExpect(status().isForbidden());
-        verifyNoInteractions(addressService);
-    }
-
-    @Test
-    void listingEveryAddressIsAllowedForAnAdmin() throws Exception {
-        when(addressService.getAddresses()).thenReturn(List.of(RESPONSE));
-
-        mockMvc.perform(get("/addresses").with(as(loggedIn(Role.ADMIN))))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].addressId").value(10));
-    }
-
-    @Test
-    void getUserAddressesReturnsTheLoggedInUsersAddresses() throws Exception {
+    void listingReturnsOnlyTheLoggedInUsersAddresses() throws Exception {
         User customer = loggedIn(Role.CUSTOMER);
         when(addressService.getUserAddresses(customer)).thenReturn(List.of(RESPONSE));
 
-        mockMvc.perform(get("/users/addresses").with(as(customer)))
+        mockMvc.perform(get("/addresses").with(as(customer)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].city").value("Kolkata"));
     }
@@ -184,22 +168,10 @@ class AddressControllerTest {
     // The tests below send a real Authorization header, so they go through JwtAuthFilter.
 
     @Test
-    void aValidBearerTokenAuthenticatesWithTheUsersRoles() throws Exception {
-        User admin = loggedIn(Role.ADMIN);
-        when(jwtService.validateAccessToken("good")).thenReturn(true);
-        when(jwtService.getUsernameFromAccessToken("good")).thenReturn(admin.getEmail());
-        when(customUserDetailsService.loadUserByUsername(admin.getEmail())).thenReturn(new CustomUserDetails(admin));
-        when(addressService.getAddresses()).thenReturn(List.of());
-
-        mockMvc.perform(get("/addresses").header("Authorization", "Bearer good"))
-                .andExpect(status().isOk());
-    }
-
-    @Test
     void anInvalidBearerTokenIsUnauthorized() throws Exception {
         when(jwtService.validateAccessToken("bad")).thenReturn(false);
 
-        mockMvc.perform(get("/users/addresses").header("Authorization", "Bearer bad"))
+        mockMvc.perform(get("/addresses").header("Authorization", "Bearer bad"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("Invalid or expired token"));
         verifyNoInteractions(addressService);
@@ -214,7 +186,7 @@ class AddressControllerTest {
         when(customUserDetailsService.loadUserByUsername(disabled.getEmail()))
                 .thenReturn(new CustomUserDetails(disabled));
 
-        mockMvc.perform(get("/users/addresses").header("Authorization", "Bearer good"))
+        mockMvc.perform(get("/addresses").header("Authorization", "Bearer good"))
                 .andExpect(status().isUnauthorized());
         verifyNoInteractions(addressService);
     }

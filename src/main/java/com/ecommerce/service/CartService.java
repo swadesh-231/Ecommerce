@@ -18,4 +18,6 @@ public interface CartService {
     CartResponse changeQuantity(Long productId, int change, User user);
 
     String deleteProductFromCart(Long cartId, Long productId, User user);
+
+    String removeProductFromOwnCart(Long productId, User user);
 }

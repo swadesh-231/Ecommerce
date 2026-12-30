@@ -9,6 +9,7 @@ import com.ecommerce.entity.User;
 import com.ecommerce.entity.enums.Role;
 import com.ecommerce.exception.APIException;
 import com.ecommerce.exception.InsufficientStockException;
+import com.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.exception.UnauthorizedActionException;
 import com.ecommerce.mapper.CartMapperImpl;
 import com.ecommerce.mapper.ProductMapperImpl;
@@ -89,6 +90,25 @@ class CartServiceTest {
         assertThatThrownBy(() -> cartService.deleteProductFromCart(7L, 10L, stranger))
                 .isInstanceOf(UnauthorizedActionException.class);
         assertThat(cart.getCartItems()).hasSize(1);
+    }
+
+    @Test
+    void aUserCanRemoveAProductFromTheirOwnCart() {
+        Cart cart = cartWithNovel(2);
+        when(cartRepository.findByUser(owner)).thenReturn(Optional.of(cart));
+
+        cartService.removeProductFromOwnCart(10L, owner);
+
+        assertThat(cart.getCartItems()).isEmpty();
+        assertThat(cart.getTotalPrice()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    void removingFromAMissingCartIsNotFound() {
+        when(cartRepository.findByUser(owner)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> cartService.removeProductFromOwnCart(10L, owner))
+                .isInstanceOf(ResourceNotFoundException.class);
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.ecommerce.controller;
 
 import com.ecommerce.dto.AnalyticsResponse;
+import com.ecommerce.dto.CartResponse;
 import com.ecommerce.dto.CategoryRequest;
 import com.ecommerce.dto.CategoryResponse;
 import com.ecommerce.dto.ProductRequest;
@@ -13,7 +14,9 @@ import com.ecommerce.security.error.AuthEntryPointJwt;
 import com.ecommerce.security.jwt.JwtService;
 import com.ecommerce.security.user.CustomUserDetails;
 import com.ecommerce.security.user.CustomUserDetailsService;
+import com.ecommerce.service.AddressService;
 import com.ecommerce.service.AnalyticsService;
+import com.ecommerce.service.CartService;
 import com.ecommerce.service.CategoryService;
 import com.ecommerce.service.OrderService;
 import com.ecommerce.service.ProductService;
@@ -27,6 +30,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -67,6 +71,10 @@ class AdminControllerTest {
     @MockitoBean
     private AnalyticsService analyticsService;
     @MockitoBean
+    private CartService cartService;
+    @MockitoBean
+    private AddressService addressService;
+    @MockitoBean
     private AuthUtil authUtil;
     @MockitoBean
     private JwtService jwtService;
@@ -78,7 +86,7 @@ class AdminControllerTest {
         mockMvc.perform(post("/admin/categories").contentType(MediaType.APPLICATION_JSON).content(CATEGORY_BODY))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(delete("/admin/categories/1")).andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/admin/app/analytics")).andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/admin/analytics")).andExpect(status().isUnauthorized());
         verifyNoInteractions(categoryService, analyticsService);
     }
 
@@ -97,12 +105,15 @@ class AdminControllerTest {
         mockMvc.perform(delete("/admin/products/10").with(as(customer)))
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/admin/orders").with(as(customer))).andExpect(status().isForbidden());
-        verifyNoInteractions(categoryService, productService, orderService);
+        mockMvc.perform(get("/admin/carts").with(as(customer))).andExpect(status().isForbidden());
+        mockMvc.perform(delete("/admin/carts/7/items/10").with(as(customer))).andExpect(status().isForbidden());
+        mockMvc.perform(get("/admin/addresses").with(as(customer))).andExpect(status().isForbidden());
+        verifyNoInteractions(categoryService, productService, orderService, cartService, addressService);
     }
 
     @Test
     void aSellerCannotReadAnalytics() throws Exception {
-        mockMvc.perform(get("/admin/app/analytics").with(as(loggedIn(Role.SELLER))))
+        mockMvc.perform(get("/admin/analytics").with(as(loggedIn(Role.SELLER))))
                 .andExpect(status().isForbidden());
         verifyNoInteractions(analyticsService);
     }
@@ -180,11 +191,42 @@ class AdminControllerTest {
     void anAdminGetsTheAnalytics() throws Exception {
         when(analyticsService.getAnalytics()).thenReturn(new AnalyticsResponse(3, new BigDecimal("20.50"), 2));
 
-        mockMvc.perform(get("/admin/app/analytics").with(as(loggedIn(Role.ADMIN))))
+        mockMvc.perform(get("/admin/analytics").with(as(loggedIn(Role.ADMIN))))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.productCount").value(3))
                 .andExpect(jsonPath("$.totalRevenue").value(20.50))
                 .andExpect(jsonPath("$.totalOrders").value(2));
+    }
+
+    @Test
+    void anAdminCanListEveryCart() throws Exception {
+        when(cartService.getAllCarts()).thenReturn(List.of(new CartResponse(7L, BigDecimal.TEN, List.of())));
+
+        mockMvc.perform(get("/admin/carts").with(as(loggedIn(Role.ADMIN))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].cartId").value(7));
+    }
+
+    @Test
+    void anAdminCanRemoveAnItemFromAnyCart() throws Exception {
+        User admin = loggedIn(Role.ADMIN);
+        when(cartService.deleteProductFromCart(7L, 10L, admin)).thenReturn("Product removed");
+
+        mockMvc.perform(delete("/admin/carts/7/items/10").with(as(admin)))
+                .andExpect(status().isOk())
+                .andExpect(content().string("Product removed"));
+    }
+
+    @Test
+    void aBearerTokenForAnAdminCanListEveryAddress() throws Exception {
+        User admin = loggedIn(Role.ADMIN);
+        when(jwtService.validateAccessToken("good")).thenReturn(true);
+        when(jwtService.getUsernameFromAccessToken("good")).thenReturn(admin.getEmail());
+        when(customUserDetailsService.loadUserByUsername(admin.getEmail())).thenReturn(new CustomUserDetails(admin));
+        when(addressService.getAddresses()).thenReturn(List.of());
+
+        mockMvc.perform(get("/admin/addresses").header("Authorization", "Bearer good"))
+                .andExpect(status().isOk());
     }
 
     private User loggedIn(Role role) {

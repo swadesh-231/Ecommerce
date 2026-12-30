@@ -53,15 +53,15 @@ All paths are relative to `/api/v1`. Send the access token as `Authorization: Be
 | --- | --- | --- |
 | Auth | `/auth/register`, `/auth/login`, `/auth/refresh` | Public |
 | Catalog | `/public/categories`, `/public/products` | Public |
-| Addresses | `/addresses`, `/users/addresses` | Signed in |
-| Cart | `/carts`, `/cart` | Signed in |
+| Addresses | `/addresses` | Signed in |
+| Cart | `/cart`, `/cart/items` | Signed in |
 | Orders | `/orders` | Signed in |
 | Seller | `/seller/categories`, `/seller/products`, `/seller/orders` | Seller |
-| Admin | `/admin/categories`, `/admin/products`, `/admin/orders`, `/admin/app/analytics` | Admin |
+| Admin | `/admin/categories`, `/admin/products`, `/admin/orders`, `/admin/carts`, `/admin/addresses`, `/admin/analytics` | Admin |
 
 Creating or updating a product under `/seller/products` takes `multipart/form-data`: `categoryId`, `productName`, `description`, `quantity`, `price`, `discount` and an `image` file (JPEG, PNG or WebP). The image is required on create and optional on update.
 
-Listing every address or cart (`GET /addresses`, `GET /carts`) is admin only. Registering creates a customer account. Cash on delivery is the only payment method for now.
+`GET /addresses` and `GET /cart` return only your own data. Registering creates a customer account. Cash on delivery is the only payment method for now.
 
 ## Tests
 

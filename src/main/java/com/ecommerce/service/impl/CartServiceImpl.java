@@ -113,6 +113,18 @@ public class CartServiceImpl implements CartService {
         if (!cart.getUser().equals(user) && !user.getRoles().contains(Role.ADMIN)) {
             throw new UnauthorizedActionException("update", "cart", cartId);
         }
+        return removeProduct(cart, productId);
+    }
+
+    @Override
+    @Transactional
+    public String removeProductFromOwnCart(Long productId, User user) {
+        Cart cart = cartRepository.findByUser(user)
+                .orElseThrow(() -> new ResourceNotFoundException("Cart", "userId", user.getUserId()));
+        return removeProduct(cart, productId);
+    }
+
+    private String removeProduct(Cart cart, Long productId) {
         cart.removeCartItem(requireItem(cart, productId));
         save(cart);
         return "Product removed from the cart with productId: " + productId;

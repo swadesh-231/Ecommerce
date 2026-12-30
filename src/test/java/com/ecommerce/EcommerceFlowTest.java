@@ -66,10 +66,11 @@ class EcommerceFlowTest {
                 {"street": "Main Street", "buildingName": "Tower One", "city": "Kolkata",
                  "state": "West Bengal", "country": "India", "pincode": "700001"}""")
                 .andExpect(status().isCreated()), "$.addressId");
-        send(post("/carts/products/{productId}/quantity/2", productId), customer, null)
+        send(post("/cart/items"), customer, """
+                {"productId": %d, "quantity": 2}""".formatted(productId))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.totalPrice").value(36.00));
-        send(get("/carts/users/cart"), customer, null)
+        send(get("/cart"), customer, null)
                 .andExpect(jsonPath("$.cartItems[0].product.productName").value("Novel"));
 
         Integer orderId = read(send(post("/orders"), customer, """
@@ -84,7 +85,7 @@ class EcommerceFlowTest {
                 .andExpect(jsonPath("$.payment.paymentStatus").value("SUCCESS"));
         send(get("/admin/orders"), admin, null)
                 .andExpect(jsonPath("$.content[0].orderStatus").value("DELIVERED"));
-        send(get("/admin/app/analytics"), admin, null)
+        send(get("/admin/analytics"), admin, null)
                 .andExpect(jsonPath("$.productCount").value(1))
                 .andExpect(jsonPath("$.totalOrders").value(1))
                 .andExpect(jsonPath("$.totalRevenue").value(36.00));
