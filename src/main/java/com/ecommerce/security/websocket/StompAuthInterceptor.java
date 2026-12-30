@@ -9,7 +9,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.messaging.Message;
 import org.springframework.messaging.MessageChannel;
 import org.springframework.messaging.MessageDeliveryException;
-import org.springframework.messaging.simp.stomp.StompCommand;
 import org.springframework.messaging.simp.stomp.StompHeaderAccessor;
 import org.springframework.messaging.support.ChannelInterceptor;
 import org.springframework.messaging.support.MessageHeaderAccessor;
@@ -37,17 +36,21 @@ public class StompAuthInterceptor implements ChannelInterceptor {
         if (accessor == null || accessor.getCommand() == null) {
             return message;
         }
-        StompCommand command = accessor.getCommand();
-        if (command == StompCommand.CONNECT || command == StompCommand.STOMP) {
-            accessor.setUser(authenticate(message, accessor.getFirstNativeHeader(HttpHeaders.AUTHORIZATION)));
-        } else if (command == StompCommand.SUBSCRIBE) {
-            if (!AppConstants.DELIVERY_TOPIC.equals(accessor.getDestination()) || !isPartner(accessor.getUser())) {
-                throw new MessageDeliveryException(message, "Subscription is not allowed");
+        switch (accessor.getCommand()) {
+            case CONNECT, STOMP ->
+                    accessor.setUser(authenticate(message, accessor.getFirstNativeHeader(HttpHeaders.AUTHORIZATION)));
+            case SUBSCRIBE -> requireAllowedSubscription(message, accessor);
+            case UNSUBSCRIBE, DISCONNECT -> {
             }
-        } else if (command == StompCommand.SEND) {
-            throw new MessageDeliveryException(message, "Sending is not allowed");
+            default -> throw new MessageDeliveryException(message, "Only subscribing is allowed");
         }
         return message;
+    }
+
+    private void requireAllowedSubscription(Message<?> message, StompHeaderAccessor accessor) {
+        if (!AppConstants.DELIVERY_TOPIC.equals(accessor.getDestination()) || !isPartner(accessor.getUser())) {
+            throw new MessageDeliveryException(message, "Subscription is not allowed");
+        }
     }
 
     private Authentication authenticate(Message<?> message, String header) {

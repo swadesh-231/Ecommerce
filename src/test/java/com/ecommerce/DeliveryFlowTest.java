@@ -363,17 +363,41 @@ class DeliveryFlowTest {
             if (token != null) {
                 headers.setBearerAuth(token);
             }
-            WebSocketSession socket = new StandardWebSocketClient().execute(new TextWebSocketHandler() {
-                @Override
-                protected void handleTextMessage(WebSocketSession session, TextMessage message) {
-                    frames.add(message.getPayload());
-                }
-            }, headers, socketUri()).get(5, TimeUnit.SECONDS);
+            WebSocketSession socket = rawSocket(headers, frames);
 
             socket.sendMessage(new TextMessage("SUBSCRIBE\nid:0\ndestination:" + TOPIC + "\n\n\0"));
 
             assertThat(frames.poll(5, TimeUnit.SECONDS)).startsWith("ERROR");
         }
+    }
+
+    @Test
+    void forgedFramesNeverReachPartners() throws Exception {
+        Listener watcher = new Listener();
+        StompSession watching = connect(partner(), watcher);
+        watching.subscribe(TOPIC, watcher);
+        awaitSubscriber();
+        String connect = "CONNECT\naccept-version:1.2\nhost:localhost\nAuthorization:Bearer "
+                + secondPartner() + "\n\n\0";
+
+        for (String command : new String[]{"SEND", "MESSAGE"}) {
+            for (boolean connected : new boolean[]{false, true}) {
+                BlockingQueue<String> frames = new LinkedBlockingQueue<>();
+                WebSocketSession socket = rawSocket(new WebSocketHttpHeaders(), frames);
+                if (connected) {
+                    socket.sendMessage(new TextMessage(connect));
+                    assertThat(frames.poll(5, TimeUnit.SECONDS)).startsWith("CONNECTED");
+                }
+
+                socket.sendMessage(new TextMessage(command + "\ndestination:" + TOPIC
+                        + "\ncontent-type:application/json\n\n{\"orderId\": 1}\0"));
+
+                assertThat(watcher.messages.poll(500, TimeUnit.MILLISECONDS))
+                        .as("%s frame, connected=%s", command, connected)
+                        .isNull();
+            }
+        }
+        watching.disconnect();
     }
 
     @Test
@@ -384,6 +408,16 @@ class DeliveryFlowTest {
         assertThatThrownBy(() -> new StandardWebSocketClient()
                 .execute(new TextWebSocketHandler(), headers, socketUri()).get(5, TimeUnit.SECONDS))
                 .isInstanceOf(ExecutionException.class);
+    }
+
+    private WebSocketSession rawSocket(WebSocketHttpHeaders headers, BlockingQueue<String> frames)
+            throws Exception {
+        return new StandardWebSocketClient().execute(new TextWebSocketHandler() {
+            @Override
+            protected void handleTextMessage(WebSocketSession session, TextMessage message) {
+                frames.add(message.getPayload());
+            }
+        }, headers, socketUri()).get(5, TimeUnit.SECONDS);
     }
 
     private URI socketUri() {
