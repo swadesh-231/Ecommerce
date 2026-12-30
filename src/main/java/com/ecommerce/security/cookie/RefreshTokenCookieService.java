@@ -16,8 +16,8 @@ public class RefreshTokenCookieService {
 
     public RefreshTokenCookieService(@Value("${server.servlet.context-path:}") String contextPath,
                                      @Value("${app.jwt.refresh-token.expiration}") long expirationMillis,
-                                     @Value("${app.cookie.secure:true}") boolean secure,
-                                     @Value("${app.cookie.same-site:Strict}") String sameSite) {
+                                     @Value("${app.cookie.secure}") boolean secure,
+                                     @Value("${app.cookie.same-site}") String sameSite) {
         this.path = contextPath + "/auth";
         this.lifetime = Duration.ofMillis(expirationMillis);
         this.secure = secure;

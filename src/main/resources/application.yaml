@@ -29,8 +29,8 @@ frontend:
 
 app:
   cookie:
-    secure: ${APP_COOKIE_SECURE:true}
-    same-site: ${APP_COOKIE_SAME_SITE:Strict}
+    secure: ${APP_COOKIE_SECURE}
+    same-site: ${APP_COOKIE_SAME_SITE}
 
   jwt:
     access-token:
