@@ -41,6 +41,11 @@ app:
     private-key: ${IMAGEKIT_PRIVATE_KEY}
     url-endpoint: ${IMAGEKIT_URL_ENDPOINT}
 
+  razorpay:
+    key-id: ${RAZORPAY_KEY_ID}
+    key-secret: ${RAZORPAY_KEY_SECRET}
+    webhook-secret: ${RAZORPAY_WEBHOOK_SECRET}
+
   admin:
     email: ${APP_ADMIN_EMAIL}
     password: ${APP_ADMIN_PASSWORD}
