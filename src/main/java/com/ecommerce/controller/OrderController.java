@@ -32,15 +32,6 @@ public class OrderController {
         return new ResponseEntity<>(orderService.placeOrder(request, user), HttpStatus.CREATED);
     }
 
-    @GetMapping("/admin/orders")
-    public ResponseEntity<PageResponse<OrderResponse>> getAllOrders(
-            @RequestParam(defaultValue = AppConstants.PAGE_NUMBER) int pageNumber,
-            @RequestParam(defaultValue = AppConstants.PAGE_SIZE) int pageSize,
-            @RequestParam(defaultValue = AppConstants.SORT_ORDERS_BY) String sortBy,
-            @RequestParam(defaultValue = AppConstants.SORT_DIR) String sortOrder) {
-        return ResponseEntity.ok(orderService.getAllOrders(pageNumber, pageSize, sortBy, sortOrder));
-    }
-
     @GetMapping("/seller/orders")
     public ResponseEntity<PageResponse<OrderResponse>> getSellerOrders(
             @RequestParam(defaultValue = AppConstants.PAGE_NUMBER) int pageNumber,
@@ -51,7 +42,7 @@ public class OrderController {
         return ResponseEntity.ok(orderService.getSellerOrders(user, pageNumber, pageSize, sortBy, sortOrder));
     }
 
-    @PutMapping({"/admin/orders/{orderId}/status", "/seller/orders/{orderId}/status"})
+    @PutMapping("/seller/orders/{orderId}/status")
     public ResponseEntity<OrderResponse> updateOrderStatus(@PathVariable Long orderId,
                                                            @Valid @RequestBody OrderStatusUpdateRequest request) {
         User user = authUtil.loggedInUser();

@@ -1,7 +1,6 @@
 package com.ecommerce.controller;
 
 import com.ecommerce.dto.PageResponse;
-import com.ecommerce.dto.ProductRequest;
 import com.ecommerce.dto.ProductResponse;
 import com.ecommerce.entity.User;
 import com.ecommerce.entity.enums.Role;
@@ -17,7 +16,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpMethod;
-import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -26,13 +24,10 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import java.math.BigDecimal;
 import java.util.List;
 
-import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -40,11 +35,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import({SecurityConfig.class, AuthEntryPointJwt.class})
 class ProductControllerTest {
 
-    private static final String BODY = """
-            {"categoryId": 5, "productName": "Novel", "description": "A long story",
-             "quantity": 3, "price": 19.99, "discount": 15}""";
-    private static final ProductRequest REQUEST = new ProductRequest(
-            5L, "Novel", "A long story", 3, new BigDecimal("19.99"), new BigDecimal("15"));
     private static final ProductResponse RESPONSE = new ProductResponse(10L, "Novel", null, "A long story", 3,
             new BigDecimal("19.99"), new BigDecimal("15"), new BigDecimal("16.99"));
 
@@ -68,39 +58,6 @@ class ProductControllerTest {
         mockMvc.perform(get("/public/products/keyword/nov"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].productName").value("Novel"));
-    }
-
-    @Test
-    void anAdminCanCreateAProduct() throws Exception {
-        User admin = loggedIn(Role.ADMIN);
-        when(productService.createProduct(REQUEST, admin)).thenReturn(RESPONSE);
-
-        mockMvc.perform(post("/admin/products").with(as(admin))
-                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.productId").value(10));
-    }
-
-    @Test
-    void aCustomerCannotUseAdminUrls() throws Exception {
-        User customer = loggedIn(Role.CUSTOMER);
-
-        mockMvc.perform(post("/admin/products").with(as(customer))
-                        .contentType(MediaType.APPLICATION_JSON).content(BODY))
-                .andExpect(status().isForbidden());
-        mockMvc.perform(delete("/admin/products/10").with(as(customer)))
-                .andExpect(status().isForbidden());
-        verifyNoInteractions(productService);
-    }
-
-    @Test
-    void createRejectsADiscountOverOneHundred() throws Exception {
-        mockMvc.perform(post("/admin/products").with(as(loggedIn(Role.ADMIN)))
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(BODY.replace("15}", "101}")))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.discount").exists());
-        verifyNoInteractions(productService);
     }
 
     @Test

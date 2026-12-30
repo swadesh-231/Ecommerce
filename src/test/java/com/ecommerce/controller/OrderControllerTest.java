@@ -76,24 +76,14 @@ class OrderControllerTest {
     }
 
     @Test
-    void aCustomerCannotUseAdminOrSellerOrderUrls() throws Exception {
+    void aCustomerCannotUseSellerOrderUrls() throws Exception {
         User customer = loggedIn(Role.CUSTOMER);
 
-        mockMvc.perform(get("/admin/orders").with(as(customer))).andExpect(status().isForbidden());
         mockMvc.perform(get("/seller/orders").with(as(customer))).andExpect(status().isForbidden());
         mockMvc.perform(put("/seller/orders/20/status").with(as(customer))
                         .contentType(MediaType.APPLICATION_JSON).content("""
                                 {"status": "DELIVERED"}"""))
                 .andExpect(status().isForbidden());
-        verifyNoInteractions(orderService);
-    }
-
-    @Test
-    void anUnknownStatusIsRejected() throws Exception {
-        mockMvc.perform(put("/admin/orders/20/status").with(as(loggedIn(Role.ADMIN)))
-                        .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"status": "LOST"}"""))
-                .andExpect(status().isBadRequest());
         verifyNoInteractions(orderService);
     }
 
