@@ -26,6 +26,22 @@ Protected routes need `Authorization: Bearer <token>`.
 | Seller | `/seller/*` |
 | Admin | `/admin/*` |
 
+## Authentication
+
+| Endpoint | Request | Success |
+| --- | --- | --- |
+| `POST /auth/register` | `userName`, `email`, `password` | 201 with the new user |
+| `POST /auth/login` | `email`, `password` | 200 with `accessToken` and the refresh cookie |
+| `POST /auth/refresh` | refresh cookie | 200 with a new `accessToken` |
+| `POST /auth/logout` | nothing | 204 and the cookie is cleared |
+
+The refresh token is only ever sent in the `refreshToken` cookie (`HttpOnly`, `Secure`, `SameSite=Strict`, path `/api/v1/auth`). Browser clients must send `login`, `refresh` and `logout` with credentials included.
+
+- `APP_COOKIE_SECURE` (default `true`): set to `false` only if your browser drops the cookie on plain-HTTP localhost.
+- `APP_COOKIE_SAME_SITE` (default `Strict`): `Strict` and `Lax` need the frontend and API on the same site. A frontend on another site needs `None`, with `Secure` left on.
+
+Logout clears the cookie but does not revoke the token: a copy taken earlier works until it expires.
+
 ## Online payment
 
 `CASH_ON_DELIVERY` orders are accepted at once. `CARD`, `UPI` and `WALLET` orders stay `PENDING` until paid, and are cancelled and restocked after 15 minutes.
