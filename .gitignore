@@ -38,3 +38,4 @@ out/
 .env
 .claude
 .DS_Store
+features.md
