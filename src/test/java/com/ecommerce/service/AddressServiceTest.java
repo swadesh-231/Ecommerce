@@ -44,7 +44,7 @@ class AddressServiceTest {
     private final User admin = user(3L, Role.ADMIN);
 
     private final AddressRequest request =
-            new AddressRequest("New Street", "New Building", "Mumbai", "Maharashtra", "India", "400001");
+            new AddressRequest("New Street", "New Building", "Mumbai", "Maharashtra", "India", "400001", null, null);
 
     @BeforeEach
     void setUp() {
@@ -65,7 +65,18 @@ class AddressServiceTest {
         verify(addressRepository).save(saved.capture());
         assertThat(saved.getValue().getUser()).isSameAs(owner);
         assertThat(response).isEqualTo(new AddressResponse(
-                10L, "New Street", "New Building", "Mumbai", "Maharashtra", "India", "400001"));
+                10L, "New Street", "New Building", "Mumbai", "Maharashtra", "India", "400001", null, null));
+    }
+
+    @Test
+    void createAddressKeepsTheCoordinates() {
+        when(addressRepository.save(any(Address.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        AddressResponse response = addressService.createAddress(new AddressRequest(
+                "New Street", "New Building", "Mumbai", "Maharashtra", "India", "400001", 19.076, 72.8777), owner);
+
+        assertThat(response.latitude()).isEqualTo(19.076);
+        assertThat(response.longitude()).isEqualTo(72.8777);
     }
 
     @Test

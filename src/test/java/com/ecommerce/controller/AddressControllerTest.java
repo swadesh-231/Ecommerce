@@ -44,9 +44,9 @@ class AddressControllerTest {
             {"street": "Main Street", "buildingName": "Tower One", "city": "Kolkata",
              "state": "West Bengal", "country": "India", "pincode": "700001"}""";
     private static final AddressRequest REQUEST =
-            new AddressRequest("Main Street", "Tower One", "Kolkata", "West Bengal", "India", "700001");
+            new AddressRequest("Main Street", "Tower One", "Kolkata", "West Bengal", "India", "700001", null, null);
     private static final AddressResponse RESPONSE =
-            new AddressResponse(10L, "Main Street", "Tower One", "Kolkata", "West Bengal", "India", "700001");
+            new AddressResponse(10L, "Main Street", "Tower One", "Kolkata", "West Bengal", "India", "700001", null, null);
 
     @Autowired
     private MockMvc mockMvc;
@@ -92,6 +92,22 @@ class AddressControllerTest {
                 .andExpect(jsonPath("$.state").exists())
                 .andExpect(jsonPath("$.country").exists())
                 .andExpect(jsonPath("$.pincode").exists());
+        verifyNoInteractions(addressService);
+    }
+
+    @Test
+    void createRejectsCoordinatesThatAreOutOfRangeOrIncomplete() throws Exception {
+        User customer = loggedIn(Role.CUSTOMER);
+        for (String coordinates : List.of(
+                "\"latitude\": 91, \"longitude\": 0",
+                "\"latitude\": 0, \"longitude\": -181",
+                "\"latitude\": 22.5726",
+                "\"longitude\": 88.3639")) {
+            mockMvc.perform(post("/addresses").with(as(customer))
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(BODY.replace("}", ", " + coordinates + "}")))
+                    .andExpect(status().isBadRequest());
+        }
         verifyNoInteractions(addressService);
     }
 
