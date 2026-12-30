@@ -1,6 +1,6 @@
 package com.ecommerce.controller;
 
-import com.ecommerce.dto.UserResponse;
+import com.ecommerce.dto.UserProfileResponse;
 import com.ecommerce.entity.User;
 import com.ecommerce.lib.AuthUtil;
 import com.ecommerce.service.UserService;
@@ -18,7 +18,7 @@ public class UserController {
     private final UserService userService;
 
     @GetMapping("/me")
-    public ResponseEntity<UserResponse> getProfile() {
+    public ResponseEntity<UserProfileResponse> getProfile() {
         User user = authUtil.loggedInUser();
         return ResponseEntity.ok(userService.getProfile(user));
     }

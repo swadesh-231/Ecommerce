@@ -1,6 +1,6 @@
 package com.ecommerce.service.impl;
 
-import com.ecommerce.dto.UserResponse;
+import com.ecommerce.dto.UserProfileResponse;
 import com.ecommerce.entity.User;
 import com.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.mapper.UserMapper;
@@ -18,9 +18,9 @@ public class UserServiceImpl implements UserService {
     private final UserMapper userMapper;
 
     @Override
-    public UserResponse getProfile(User user) {
+    public UserProfileResponse getProfile(User user) {
         User current = userRepository.findById(user.getUserId())
                 .orElseThrow(() -> new ResourceNotFoundException("User", "userId", user.getUserId()));
-        return userMapper.toResponse(current);
+        return userMapper.toProfileResponse(current);
     }
 }

@@ -150,6 +150,16 @@ class StorefrontApiTest {
                 .andExpect(jsonPath("$.userId").isNumber())
                 .andExpect(jsonPath("$.userName").isNotEmpty())
                 .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.addresses[0].city").value("Kolkata"))
+                .andExpect(jsonPath("$.cart.totalPrice").value(36.00));
+    }
+
+    @Test
+    void registeringReturnsNoAddressesOrCart() throws Exception {
+        send(post("/auth/register"), null, """
+                {"userName": "fresh", "email": "fresh@example.com", "password": "password123"}""")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.userId").isNumber())
                 .andExpect(jsonPath("$.addresses").doesNotExist())
                 .andExpect(jsonPath("$.cart").doesNotExist());
     }
