@@ -39,3 +39,4 @@ out/
 .claude
 .DS_Store
 features.md
+/docs/
