@@ -29,9 +29,7 @@ import java.util.List;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -73,18 +71,6 @@ class OrderControllerTest {
                         .contentType(MediaType.APPLICATION_JSON).content(BODY))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.orderStatus").value("ACCEPTED"));
-    }
-
-    @Test
-    void aCustomerCannotUseSellerOrderUrls() throws Exception {
-        User customer = loggedIn(Role.CUSTOMER);
-
-        mockMvc.perform(get("/seller/orders").with(as(customer))).andExpect(status().isForbidden());
-        mockMvc.perform(put("/seller/orders/20/status").with(as(customer))
-                        .contentType(MediaType.APPLICATION_JSON).content("""
-                                {"status": "DELIVERED"}"""))
-                .andExpect(status().isForbidden());
-        verifyNoInteractions(orderService);
     }
 
     private User loggedIn(Role role) {

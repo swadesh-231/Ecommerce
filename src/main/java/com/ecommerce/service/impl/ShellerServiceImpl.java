@@ -1,11 +1,14 @@
 package com.ecommerce.service.impl;
 
 import com.ecommerce.dto.CategoryResponse;
+import com.ecommerce.dto.OrderResponse;
 import com.ecommerce.dto.PageResponse;
 import com.ecommerce.dto.ProductRequest;
 import com.ecommerce.dto.ProductResponse;
 import com.ecommerce.entity.User;
+import com.ecommerce.entity.enums.OrderStatus;
 import com.ecommerce.service.CategoryService;
+import com.ecommerce.service.OrderService;
 import com.ecommerce.service.ProductService;
 import com.ecommerce.service.ShellerService;
 import lombok.RequiredArgsConstructor;
@@ -18,6 +21,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class ShellerServiceImpl implements ShellerService {
     private final CategoryService categoryService;
     private final ProductService productService;
+    private final OrderService orderService;
 
     @Override
     public PageResponse<CategoryResponse> getCategories(int pageNumber, int pageSize, String sortBy,
@@ -54,7 +58,23 @@ public class ShellerServiceImpl implements ShellerService {
     }
 
     @Override
+    public ProductResponse updateProductImage(Long productId, MultipartFile image, User seller) {
+        return productService.updateProductImage(productId, image, seller);
+    }
+
+    @Override
     public String deleteProduct(Long productId, User seller) {
         return productService.deleteProduct(productId, seller);
+    }
+
+    @Override
+    public PageResponse<OrderResponse> getOrders(User seller, int pageNumber, int pageSize,
+                                                 String sortBy, String sortOrder) {
+        return orderService.getSellerOrders(seller, pageNumber, pageSize, sortBy, sortOrder);
+    }
+
+    @Override
+    public OrderResponse updateOrderStatus(Long orderId, OrderStatus status, User seller) {
+        return orderService.updateStatus(orderId, status, seller);
     }
 }

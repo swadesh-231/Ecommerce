@@ -2,32 +2,23 @@ package com.ecommerce.controller;
 
 import com.ecommerce.dto.PageResponse;
 import com.ecommerce.dto.ProductResponse;
-import com.ecommerce.entity.User;
-import com.ecommerce.entity.enums.Role;
-import com.ecommerce.lib.AuthUtil;
 import com.ecommerce.security.SecurityConfig;
 import com.ecommerce.security.error.AuthEntryPointJwt;
 import com.ecommerce.security.jwt.JwtService;
-import com.ecommerce.security.user.CustomUserDetails;
 import com.ecommerce.security.user.CustomUserDetailsService;
 import com.ecommerce.service.ProductService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
-import org.springframework.http.HttpMethod;
-import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.math.BigDecimal;
 import java.util.List;
 
 import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -44,8 +35,6 @@ class ProductControllerTest {
     @MockitoBean
     private ProductService productService;
     @MockitoBean
-    private AuthUtil authUtil;
-    @MockitoBean
     private JwtService jwtService;
     @MockitoBean
     private CustomUserDetailsService customUserDetailsService;
@@ -58,27 +47,5 @@ class ProductControllerTest {
         mockMvc.perform(get("/public/products/keyword/nov"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.content[0].productName").value("Novel"));
-    }
-
-    @Test
-    void aSellerCanUploadAnImage() throws Exception {
-        User seller = loggedIn(Role.SELLER);
-        MockMultipartFile image = new MockMultipartFile("image", "a.png", "image/png", new byte[]{1});
-        when(productService.updateProductImage(10L, image, seller)).thenReturn(RESPONSE);
-
-        mockMvc.perform(multipart(HttpMethod.PUT, "/seller/products/10/image").file(image).with(as(seller)))
-                .andExpect(status().isOk());
-    }
-
-    private User loggedIn(Role role) {
-        User user = new User("john", "john@example.com", "encoded");
-        user.setUserId(1L);
-        user.getRoles().add(role);
-        when(authUtil.loggedInUser()).thenReturn(user);
-        return user;
-    }
-
-    private static RequestPostProcessor as(User loggedIn) {
-        return user(new CustomUserDetails(loggedIn));
     }
 }

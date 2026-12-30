@@ -30,6 +30,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -121,6 +122,19 @@ class ShellerControllerTest {
     }
 
     @Test
+    void aSellerCanReplaceOnlyTheImage() throws Exception {
+        Integer categoryId = createCategory("Decor");
+        Integer productId = createProduct(categoryId, "Vase");
+
+        send(multipart(HttpMethod.PUT, "/seller/products/{productId}/image", productId).file(image()), seller)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.productName").value("Vase"))
+                .andExpect(jsonPath("$.image").value(SECOND_URL));
+
+        verify(fileService).deleteImage("first-file");
+    }
+
+    @Test
     void aProductNeedsAnImageToBeAdded() throws Exception {
         Integer categoryId = createCategory("Footwear");
 
@@ -186,6 +200,10 @@ class ShellerControllerTest {
 
         send(get("/seller/categories"), customer).andExpect(status().isForbidden());
         send(get("/seller/products/1"), customer).andExpect(status().isForbidden());
+        send(get("/seller/orders"), customer).andExpect(status().isForbidden());
+        send(put("/seller/orders/20/status").contentType(MediaType.APPLICATION_JSON).content("""
+                {"status": "DELIVERED"}"""), customer)
+                .andExpect(status().isForbidden());
     }
 
     private Integer createCategory(String name) throws Exception {
