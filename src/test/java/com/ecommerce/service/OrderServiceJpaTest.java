@@ -20,12 +20,14 @@ import com.ecommerce.mapper.AddressMapperImpl;
 import com.ecommerce.mapper.OrderMapperImpl;
 import com.ecommerce.mapper.ProductMapperImpl;
 import com.ecommerce.service.impl.OrderServiceImpl;
+import com.ecommerce.service.DeliveryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.boot.jpa.test.autoconfigure.TestEntityManager;
 import org.springframework.context.annotation.Import;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 
 import java.math.BigDecimal;
 
@@ -41,6 +43,8 @@ class OrderServiceJpaTest {
     private OrderService orderService;
     @Autowired
     private TestEntityManager entityManager;
+    @MockitoBean
+    private DeliveryService deliveryService;
 
     private User customer;
     private User bookSeller;

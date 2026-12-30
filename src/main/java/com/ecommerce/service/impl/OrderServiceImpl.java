@@ -28,6 +28,7 @@ import com.ecommerce.repository.CartRepository;
 import com.ecommerce.repository.OrderItemRepository;
 import com.ecommerce.repository.OrderRepository;
 import com.ecommerce.repository.ProductRepository;
+import com.ecommerce.service.DeliveryService;
 import com.ecommerce.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.PageRequest;
@@ -54,6 +55,7 @@ public class OrderServiceImpl implements OrderService {
     private final ProductRepository productRepository;
     private final AddressRepository addressRepository;
     private final OrderMapper orderMapper;
+    private final DeliveryService deliveryService;
 
     @Override
     @Transactional
@@ -157,6 +159,9 @@ public class OrderServiceImpl implements OrderService {
         }
         order.setOrderStatus(status);
         updatePaymentStatus(order.getPayment(), status);
+        if (status == OrderStatus.CANCELLED || status == OrderStatus.DELIVERED) {
+            deliveryService.closeForOrder(order);
+        }
         return orderMapper.toResponse(order);
     }
 

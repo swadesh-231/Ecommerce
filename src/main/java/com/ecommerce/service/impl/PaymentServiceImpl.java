@@ -22,6 +22,7 @@ import com.ecommerce.exception.UnauthorizedActionException;
 import com.ecommerce.exception.UnsupportedPaymentMethodException;
 import com.ecommerce.mapper.OrderMapper;
 import com.ecommerce.repository.OrderRepository;
+import com.ecommerce.service.DeliveryService;
 import com.ecommerce.service.PaymentService;
 import com.ecommerce.service.RazorpayService;
 import lombok.extern.slf4j.Slf4j;
@@ -43,16 +44,19 @@ public class PaymentServiceImpl implements PaymentService {
     private final OrderRepository orderRepository;
     private final RazorpayService razorpayService;
     private final OrderMapper orderMapper;
+    private final DeliveryService deliveryService;
     private final TransactionTemplate transactionTemplate;
     private final String keyId;
 
     public PaymentServiceImpl(OrderRepository orderRepository, RazorpayService razorpayService,
                               OrderMapper orderMapper, TransactionTemplate transactionTemplate,
+                              DeliveryService deliveryService,
                               @Value("${app.razorpay.key-id}") String keyId) {
         this.orderRepository = orderRepository;
         this.razorpayService = razorpayService;
         this.orderMapper = orderMapper;
         this.transactionTemplate = transactionTemplate;
+        this.deliveryService = deliveryService;
         this.keyId = keyId;
     }
 
@@ -159,6 +163,7 @@ public class PaymentServiceImpl implements PaymentService {
         payment.setPgResponseMessage(null);
         if (order.getOrderStatus() == OrderStatus.PENDING) {
             order.setOrderStatus(OrderStatus.ACCEPTED);
+            deliveryService.createForPaidOrder(order);
         } else if (order.getOrderStatus() == OrderStatus.CANCELLED) {
             payment.setPgResponseMessage("Paid after the order was cancelled, refund needed");
             log.warn("Order {} is cancelled, refund payment {} in the Razorpay dashboard",

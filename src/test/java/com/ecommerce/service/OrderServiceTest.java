@@ -23,6 +23,7 @@ import com.ecommerce.repository.OrderItemRepository;
 import com.ecommerce.repository.OrderRepository;
 import com.ecommerce.repository.ProductRepository;
 import com.ecommerce.service.impl.OrderServiceImpl;
+import com.ecommerce.service.DeliveryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -54,6 +55,8 @@ class OrderServiceTest {
     private ProductRepository productRepository;
     @Mock
     private AddressRepository addressRepository;
+    @Mock
+    private DeliveryService deliveryService;
 
     private OrderService orderService;
 
@@ -65,7 +68,8 @@ class OrderServiceTest {
     @BeforeEach
     void setUp() {
         orderService = new OrderServiceImpl(orderRepository, orderItemRepository, cartRepository,
-                productRepository, addressRepository, new OrderMapperImpl(new ProductMapperImpl(), new AddressMapperImpl()));
+                productRepository, addressRepository, new OrderMapperImpl(new ProductMapperImpl(), new AddressMapperImpl()),
+                deliveryService);
     }
 
     @Test
