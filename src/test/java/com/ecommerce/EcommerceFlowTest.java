@@ -3,18 +3,21 @@ package com.ecommerce;
 import com.ecommerce.dto.ImageUploadResponse;
 import com.ecommerce.service.FileService;
 import com.jayway.jsonpath.JsonPath;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.when;
@@ -97,6 +100,38 @@ class EcommerceFlowTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("UP"));
         send(get("/actuator/info"), null, null)
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void theRefreshCookieRenewsTheSessionUntilLogout() throws Exception {
+        send(post("/auth/register"), null, """
+                {"userName": "jane", "email": "jane@example.com", "password": "password123"}""")
+                .andExpect(status().isCreated());
+        MockHttpServletResponse loggedIn = send(post("/auth/login"), null, """
+                {"email": "jane@example.com", "password": "password123"}""")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
+                .andReturn().getResponse();
+        Cookie refreshCookie = loggedIn.getCookie("refreshToken");
+        assertThat(refreshCookie).isNotNull();
+        assertThat(refreshCookie.getPath()).isEqualTo("/api/v1/auth");
+
+        String renewed = read(send(post("/auth/refresh").cookie(refreshCookie), null, null)
+                .andExpect(status().isOk()), "$.accessToken");
+        send(get("/users/me"), renewed, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("jane@example.com"));
+        send(get("/users/me"), refreshCookie.getValue(), null)
+                .andExpect(status().isUnauthorized());
+
+        Cookie cleared = send(post("/auth/logout"), renewed, null)
+                .andExpect(status().isNoContent())
+                .andReturn().getResponse().getCookie("refreshToken");
+        assertThat(cleared).isNotNull();
+        assertThat(cleared.getValue()).isEmpty();
+        assertThat(cleared.getMaxAge()).isZero();
+        send(post("/auth/refresh"), null, null)
                 .andExpect(status().isUnauthorized());
     }
 

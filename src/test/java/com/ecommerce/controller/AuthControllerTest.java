@@ -8,14 +8,17 @@ import com.ecommerce.entity.enums.Role;
 import com.ecommerce.exception.InvalidTokenException;
 import com.ecommerce.exception.ResourceAlreadyExistsException;
 import com.ecommerce.security.SecurityConfig;
+import com.ecommerce.security.cookie.RefreshTokenCookieService;
 import com.ecommerce.security.error.AuthEntryPointJwt;
 import com.ecommerce.security.jwt.JwtService;
 import com.ecommerce.security.service.AuthService;
 import com.ecommerce.security.user.CustomUserDetailsService;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
@@ -25,23 +28,25 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import java.util.List;
 import java.util.Set;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(AuthController.class)
-@Import({SecurityConfig.class, AuthEntryPointJwt.class})
+@Import({SecurityConfig.class, AuthEntryPointJwt.class, RefreshTokenCookieService.class})
 class AuthControllerTest {
 
     private static final String REGISTER_BODY = """
             {"userName": "john", "email": "john@example.com", "password": "password123"}""";
     private static final String LOGIN_BODY = """
             {"email": "john@example.com", "password": "password123"}""";
-    private static final String REFRESH_BODY = """
-            {"refreshToken": "refresh"}""";
 
     @Autowired
     private MockMvc mockMvc;
@@ -62,7 +67,8 @@ class AuthControllerTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.userId").value(1))
                 .andExpect(jsonPath("$.roles[0]").value("CUSTOMER"))
-                .andExpect(jsonPath("$.password").doesNotExist());
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(cookie().doesNotExist("refreshToken"));
     }
 
     @Test
@@ -98,14 +104,21 @@ class AuthControllerTest {
     }
 
     @Test
-    void loginReturnsBothTokens() throws Exception {
+    void loginReturnsTheAccessTokenAndSetsTheRefreshCookie() throws Exception {
         when(authService.login(new LoginRequest("john@example.com", "password123")))
                 .thenReturn(new AuthTokens("access", "refresh"));
 
         mockMvc.perform(json("/auth/login", LOGIN_BODY))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").value("access"))
-                .andExpect(jsonPath("$.refreshToken").value("refresh"));
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
+                .andExpect(cookie().value("refreshToken", "refresh"))
+                .andExpect(cookie().httpOnly("refreshToken", true))
+                .andExpect(cookie().secure("refreshToken", true))
+                .andExpect(cookie().attribute("refreshToken", "SameSite", "Strict"))
+                .andExpect(cookie().path("refreshToken", "/api/v1/auth"))
+                .andExpect(cookie().maxAge("refreshToken", 120))
+                .andExpect(header().string(HttpHeaders.CACHE_CONTROL, containsString("no-store")));
     }
 
     @Test
@@ -114,7 +127,8 @@ class AuthControllerTest {
 
         mockMvc.perform(json("/auth/login", LOGIN_BODY))
                 .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.message").value("Bad credentials"));
+                .andExpect(jsonPath("$.message").value("Bad credentials"))
+                .andExpect(cookie().doesNotExist("refreshToken"));
     }
 
     @Test
@@ -123,6 +137,13 @@ class AuthControllerTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.email").exists())
                 .andExpect(jsonPath("$.password").exists());
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void loginRejectsMalformedJson() throws Exception {
+        mockMvc.perform(json("/auth/login", "{"))
+                .andExpect(status().isBadRequest());
         verifyNoInteractions(authService);
     }
 
@@ -138,31 +159,73 @@ class AuthControllerTest {
     }
 
     @Test
-    void refreshReturnsTokens() throws Exception {
+    void refreshReturnsANewAccessTokenAndLeavesTheCookieAlone() throws Exception {
         when(authService.refreshToken("refresh")).thenReturn(new AuthTokens("new-access", "refresh"));
 
-        mockMvc.perform(json("/auth/refresh", REFRESH_BODY))
+        mockMvc.perform(post("/auth/refresh").cookie(new Cookie("refreshToken", "refresh")))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.accessToken").value("new-access"));
+                .andExpect(jsonPath("$.accessToken").value("new-access"))
+                .andExpect(jsonPath("$.refreshToken").doesNotExist())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
     }
 
     @Test
-    void refreshReturnsUnauthorizedForAnInvalidToken() throws Exception {
-        when(authService.refreshToken("refresh"))
+    void refreshReturnsUnauthorizedForAnInvalidCookie() throws Exception {
+        when(authService.refreshToken("bad"))
                 .thenThrow(new InvalidTokenException("refresh", "it is invalid or expired"));
 
-        mockMvc.perform(json("/auth/refresh", REFRESH_BODY))
+        mockMvc.perform(post("/auth/refresh").cookie(new Cookie("refreshToken", "bad")))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.error.message").value("Invalid refresh token: it is invalid or expired"));
     }
 
     @Test
-    void refreshRejectsABlankToken() throws Exception {
+    void refreshReturnsUnauthorizedWithoutACookieAndIgnoresATokenInTheBody() throws Exception {
+        when(authService.refreshToken(null))
+                .thenThrow(new InvalidTokenException("refresh", "it is invalid or expired"));
+
         mockMvc.perform(json("/auth/refresh", """
-                        {"refreshToken": " "}"""))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.refreshToken").exists());
+                        {"refreshToken": "refresh"}"""))
+                .andExpect(status().isUnauthorized());
+        verify(authService).refreshToken(null);
+    }
+
+    @Test
+    void refreshIsRefusedForAForeignOrigin() throws Exception {
+        mockMvc.perform(post("/auth/refresh")
+                        .header(HttpHeaders.ORIGIN, "https://evil.example.com")
+                        .cookie(new Cookie("refreshToken", "refresh")))
+                .andExpect(status().isForbidden());
         verifyNoInteractions(authService);
+    }
+
+    @Test
+    void logoutClearsTheRefreshCookie() throws Exception {
+        mockMvc.perform(post("/auth/logout").cookie(new Cookie("refreshToken", "refresh")))
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().value("refreshToken", ""))
+                .andExpect(cookie().maxAge("refreshToken", 0))
+                .andExpect(cookie().httpOnly("refreshToken", true))
+                .andExpect(cookie().secure("refreshToken", true))
+                .andExpect(cookie().attribute("refreshToken", "SameSite", "Strict"))
+                .andExpect(cookie().path("refreshToken", "/api/v1/auth"));
+        verifyNoInteractions(authService);
+    }
+
+    @Test
+    void logoutSucceedsWithoutACookie() throws Exception {
+        mockMvc.perform(post("/auth/logout"))
+                .andExpect(status().isNoContent())
+                .andExpect(cookie().maxAge("refreshToken", 0));
+    }
+
+    @Test
+    void aStaleAccessTokenDoesNotBlockLogout() throws Exception {
+        mockMvc.perform(post("/auth/logout")
+                        .servletPath("/auth/logout")
+                        .header("Authorization", "Bearer stale"))
+                .andExpect(status().isNoContent());
+        verifyNoInteractions(jwtService);
     }
 
     private static MockHttpServletRequestBuilder json(String url, String body) {

@@ -28,6 +28,10 @@ frontend:
   url: ${FRONTEND_URL}
 
 app:
+  cookie:
+    secure: ${APP_COOKIE_SECURE:true}
+    same-site: ${APP_COOKIE_SAME_SITE:Strict}
+
   jwt:
     access-token:
       secret-key: ${JWT_ACCESS_SECRET}
