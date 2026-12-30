@@ -16,12 +16,12 @@ import com.ecommerce.entity.enums.OrderStatus;
 import com.ecommerce.entity.enums.PaymentMode;
 import com.ecommerce.entity.enums.PaymentStatus;
 import com.ecommerce.entity.enums.Role;
-import com.ecommerce.exception.APIException;
 import com.ecommerce.exception.EmptyCartException;
 import com.ecommerce.exception.InsufficientStockException;
 import com.ecommerce.exception.InvalidOrderStatusException;
 import com.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.exception.UnauthorizedActionException;
+import com.ecommerce.exception.UnsupportedPaymentMethodException;
 import com.ecommerce.lib.PageRequests;
 import com.ecommerce.mapper.OrderMapper;
 import com.ecommerce.repository.AddressRepository;
@@ -60,13 +60,14 @@ public class OrderServiceImpl implements OrderService {
     @Transactional
     public OrderResponse placeOrder(OrderRequest request, User user) {
         if (request.paymentMethod() != PaymentMode.CASH_ON_DELIVERY) {
-            throw new APIException("Only CASH_ON_DELIVERY is supported for now");
+            throw new UnsupportedPaymentMethodException(
+                    String.valueOf(request.paymentMethod()), PaymentMode.CASH_ON_DELIVERY.name());
         }
         Address address = findOwnAddress(request.addressId(), user);
         Cart cart = cartRepository.findWithLockByUser(user)
-                .orElseThrow(() -> new APIException("Cart is empty"));
+                .orElseThrow(() -> new EmptyCartException("userId", user.getUserId()));
         if (cart.getCartItems().isEmpty()) {
-            throw new EmptyCartException(cart.getCartId());
+            throw new EmptyCartException("cartId", cart.getCartId());
         }
 
         Order order = Order.builder()

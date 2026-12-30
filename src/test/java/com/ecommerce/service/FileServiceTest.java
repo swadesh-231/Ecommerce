@@ -1,8 +1,8 @@
 package com.ecommerce.service;
 
 import com.ecommerce.dto.ImageUploadResponse;
-import com.ecommerce.exception.APIException;
 import com.ecommerce.exception.ImageUploadException;
+import com.ecommerce.exception.InvalidFileException;
 import com.ecommerce.service.impl.FileServiceImpl;
 import io.imagekit.client.ImageKitClient;
 import io.imagekit.errors.ImageKitException;
@@ -47,8 +47,8 @@ class FileServiceTest {
         MockMultipartFile text = new MockMultipartFile("image", "a.txt", "text/plain", new byte[]{1});
         MockMultipartFile empty = new MockMultipartFile("image", "a.png", "image/png", new byte[0]);
 
-        assertThatThrownBy(() -> fileService.uploadImage(text, "/products")).isInstanceOf(APIException.class);
-        assertThatThrownBy(() -> fileService.uploadImage(empty, "/products")).isInstanceOf(APIException.class);
+        assertThatThrownBy(() -> fileService.uploadImage(text, "/products")).isInstanceOf(InvalidFileException.class);
+        assertThatThrownBy(() -> fileService.uploadImage(empty, "/products")).isInstanceOf(InvalidFileException.class);
         verifyNoInteractions(imageKitClient);
     }
 

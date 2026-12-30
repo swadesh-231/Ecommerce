@@ -3,7 +3,7 @@ package com.ecommerce.controller;
 import com.ecommerce.dto.CartItemRequest;
 import com.ecommerce.dto.CartResponse;
 import com.ecommerce.entity.User;
-import com.ecommerce.exception.APIException;
+import com.ecommerce.exception.InvalidRequestParameterException;
 import com.ecommerce.lib.AuthUtil;
 import com.ecommerce.service.CartService;
 import jakarta.validation.Valid;
@@ -56,7 +56,8 @@ public class CartController {
         int change = switch (operation) {
             case "add" -> 1;
             case "delete" -> -1;
-            default -> throw new APIException("Operation must be 'add' or 'delete'");
+            default -> throw new InvalidRequestParameterException(
+                    "operation", operation, "it must be 'add' or 'delete'");
         };
         User user = authUtil.loggedInUser();
         return ResponseEntity.ok(cartService.changeQuantity(productId, change, user));

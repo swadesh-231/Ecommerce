@@ -5,7 +5,7 @@ import com.ecommerce.dto.AddressResponse;
 import com.ecommerce.entity.Address;
 import com.ecommerce.entity.User;
 import com.ecommerce.entity.enums.Role;
-import com.ecommerce.exception.APIException;
+import com.ecommerce.exception.ResourceInUseException;
 import com.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.exception.UnauthorizedActionException;
 import com.ecommerce.mapper.AddressMapperImpl;
@@ -169,7 +169,7 @@ class AddressServiceTest {
         when(orderRepository.existsByAddress(existing)).thenReturn(true);
 
         assertThatThrownBy(() -> addressService.deleteAddress(10L, owner))
-                .isInstanceOf(APIException.class);
+                .isInstanceOf(ResourceInUseException.class);
         verify(addressRepository, never()).delete(any(Address.class));
     }
 

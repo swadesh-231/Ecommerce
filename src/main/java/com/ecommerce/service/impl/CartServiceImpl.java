@@ -7,7 +7,7 @@ import com.ecommerce.entity.CartItem;
 import com.ecommerce.entity.Product;
 import com.ecommerce.entity.User;
 import com.ecommerce.entity.enums.Role;
-import com.ecommerce.exception.APIException;
+import com.ecommerce.exception.DuplicateItemException;
 import com.ecommerce.exception.InsufficientStockException;
 import com.ecommerce.exception.ResourceAlreadyExistsException;
 import com.ecommerce.exception.ResourceNotFoundException;
@@ -53,7 +53,7 @@ public class CartServiceImpl implements CartService {
         Map<Long, Integer> quantities = new LinkedHashMap<>();
         for (CartItemRequest item : items) {
             if (quantities.put(item.productId(), item.quantity()) != null) {
-                throw new APIException("Product is listed more than once, productId: " + item.productId());
+                throw new DuplicateItemException("Product", "productId", item.productId());
             }
         }
 

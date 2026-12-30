@@ -7,8 +7,9 @@ import com.ecommerce.entity.Category;
 import com.ecommerce.entity.Product;
 import com.ecommerce.entity.User;
 import com.ecommerce.entity.enums.Role;
-import com.ecommerce.exception.APIException;
+import com.ecommerce.exception.InvalidRequestParameterException;
 import com.ecommerce.exception.ResourceAlreadyExistsException;
+import com.ecommerce.exception.ResourceInUseException;
 import com.ecommerce.exception.UnauthorizedActionException;
 import com.ecommerce.mapper.ProductMapperImpl;
 import com.ecommerce.repository.CartItemRepository;
@@ -120,7 +121,7 @@ class ProductServiceTest {
         when(orderItemRepository.existsByProduct(product)).thenReturn(true);
 
         assertThatThrownBy(() -> productService.deleteProduct(10L, seller))
-                .isInstanceOf(APIException.class);
+                .isInstanceOf(ResourceInUseException.class);
         verify(productRepository, never()).delete(any(Product.class));
         verifyNoInteractions(fileService);
     }
@@ -144,7 +145,7 @@ class ProductServiceTest {
     @Test
     void listingRejectsAnUnknownSortField() {
         assertThatThrownBy(() -> productService.getAllProducts(null, null, 0, 10, "user.password", "asc"))
-                .isInstanceOf(APIException.class);
+                .isInstanceOf(InvalidRequestParameterException.class);
         verifyNoInteractions(productRepository);
     }
 

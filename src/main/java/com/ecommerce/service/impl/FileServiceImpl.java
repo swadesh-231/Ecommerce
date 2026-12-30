@@ -1,8 +1,8 @@
 package com.ecommerce.service.impl;
 
 import com.ecommerce.dto.ImageUploadResponse;
-import com.ecommerce.exception.APIException;
 import com.ecommerce.exception.ImageUploadException;
+import com.ecommerce.exception.InvalidFileException;
 import com.ecommerce.service.FileService;
 import io.imagekit.client.ImageKitClient;
 import io.imagekit.core.MultipartField;
@@ -34,7 +34,8 @@ public class FileServiceImpl implements FileService {
     public ImageUploadResponse uploadImage(MultipartFile file, String folder) {
         String contentType = file.getContentType();
         if (file.isEmpty() || contentType == null || !EXTENSIONS.containsKey(contentType)) {
-            throw new APIException("Only non-empty JPEG, PNG and WebP images are allowed");
+            throw new InvalidFileException(file.getOriginalFilename(),
+                    "only non-empty JPEG, PNG and WebP images are allowed");
         }
         String fileName = UUID.randomUUID() + EXTENSIONS.get(contentType);
 

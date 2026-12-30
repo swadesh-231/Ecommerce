@@ -10,8 +10,8 @@ import com.ecommerce.entity.Category;
 import com.ecommerce.entity.Product;
 import com.ecommerce.entity.User;
 import com.ecommerce.entity.enums.Role;
-import com.ecommerce.exception.APIException;
 import com.ecommerce.exception.ResourceAlreadyExistsException;
+import com.ecommerce.exception.ResourceInUseException;
 import com.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.exception.UnauthorizedActionException;
 import com.ecommerce.lib.PageRequests;
@@ -139,7 +139,7 @@ public class ProductServiceImpl implements ProductService {
     public String deleteProduct(Long productId, User user) {
         Product product = findManageableProduct(productId, user, "delete");
         if (orderItemRepository.existsByProduct(product)) {
-            throw new APIException("Product is part of an order and cannot be deleted");
+            throw new ResourceInUseException("Product", "productId", productId, "an order");
         }
         // the cart items themselves are removed by the cascade on Product.cartItems
         cartItemRepository.findByProduct(product).forEach(item ->

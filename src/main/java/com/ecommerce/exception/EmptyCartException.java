@@ -1,13 +1,15 @@
 package com.ecommerce.exception;
 
 public class EmptyCartException extends RuntimeException {
-    Long cartId;
+    String field;
+    Long fieldId;
 
     public EmptyCartException() {
     }
 
-    public EmptyCartException(Long cartId) {
-        super("Cart is empty with cartId: %d".formatted(cartId));
-        this.cartId = cartId;
+    public EmptyCartException(String field, Long fieldId) {
+        super("Cart is empty with %s: %d".formatted(field, fieldId));
+        this.field = field;
+        this.fieldId = fieldId;
     }
 }

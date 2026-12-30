@@ -13,7 +13,7 @@ import com.ecommerce.entity.Product;
 import com.ecommerce.entity.User;
 import com.ecommerce.entity.enums.OrderStatus;
 import com.ecommerce.entity.enums.Role;
-import com.ecommerce.exception.APIException;
+import com.ecommerce.exception.ResourceInUseException;
 import com.ecommerce.mapper.ProductMapperImpl;
 import com.ecommerce.service.impl.ProductServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -107,7 +107,7 @@ class ProductServiceJpaTest {
         flushAndClear();
 
         assertThatThrownBy(() -> productService.deleteProduct(atlas.getProductId(), seller))
-                .isInstanceOf(APIException.class);
+                .isInstanceOf(ResourceInUseException.class);
     }
 
     @Test

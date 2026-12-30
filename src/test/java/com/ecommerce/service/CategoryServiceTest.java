@@ -4,8 +4,9 @@ import com.ecommerce.dto.CategoryRequest;
 import com.ecommerce.dto.CategoryResponse;
 import com.ecommerce.dto.PageResponse;
 import com.ecommerce.entity.Category;
-import com.ecommerce.exception.APIException;
+import com.ecommerce.exception.InvalidRequestParameterException;
 import com.ecommerce.exception.ResourceAlreadyExistsException;
+import com.ecommerce.exception.ResourceInUseException;
 import com.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.mapper.CategoryMapperImpl;
 import com.ecommerce.repository.CategoryRepository;
@@ -61,11 +62,11 @@ class CategoryServiceTest {
     @Test
     void getAllCategoriesRejectsBadPagingAndSorting() {
         assertThatThrownBy(() -> categoryService.getAllCategories(-1, 10, "categoryId", "asc"))
-                .isInstanceOf(APIException.class);
+                .isInstanceOf(InvalidRequestParameterException.class);
         assertThatThrownBy(() -> categoryService.getAllCategories(0, 0, "categoryId", "asc"))
-                .isInstanceOf(APIException.class);
+                .isInstanceOf(InvalidRequestParameterException.class);
         assertThatThrownBy(() -> categoryService.getAllCategories(0, 10, "password", "asc"))
-                .isInstanceOf(APIException.class);
+                .isInstanceOf(InvalidRequestParameterException.class);
         verifyNoInteractions(categoryRepository);
     }
 
@@ -140,7 +141,7 @@ class CategoryServiceTest {
         when(productRepository.existsByCategory(existing)).thenReturn(true);
 
         assertThatThrownBy(() -> categoryService.deleteCategory(1L))
-                .isInstanceOf(APIException.class);
+                .isInstanceOf(ResourceInUseException.class);
         verify(categoryRepository, never()).delete(any(Category.class));
     }
 

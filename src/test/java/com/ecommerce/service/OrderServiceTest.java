@@ -10,11 +10,11 @@ import com.ecommerce.entity.User;
 import com.ecommerce.entity.enums.OrderStatus;
 import com.ecommerce.entity.enums.PaymentMode;
 import com.ecommerce.entity.enums.Role;
-import com.ecommerce.exception.APIException;
 import com.ecommerce.exception.EmptyCartException;
 import com.ecommerce.exception.InsufficientStockException;
 import com.ecommerce.exception.InvalidOrderStatusException;
 import com.ecommerce.exception.UnauthorizedActionException;
+import com.ecommerce.exception.UnsupportedPaymentMethodException;
 import com.ecommerce.mapper.OrderMapperImpl;
 import com.ecommerce.mapper.ProductMapperImpl;
 import com.ecommerce.repository.AddressRepository;
@@ -71,7 +71,7 @@ class OrderServiceTest {
     @Test
     void onlyCashOnDeliveryIsAccepted() {
         assertThatThrownBy(() -> orderService.placeOrder(new OrderRequest(4L, PaymentMode.UPI), customer))
-                .isInstanceOf(APIException.class);
+                .isInstanceOf(UnsupportedPaymentMethodException.class);
         verifyNoInteractions(cartRepository, orderRepository);
     }
 

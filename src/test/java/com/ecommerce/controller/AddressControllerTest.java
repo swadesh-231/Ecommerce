@@ -4,6 +4,7 @@ import com.ecommerce.dto.AddressRequest;
 import com.ecommerce.dto.AddressResponse;
 import com.ecommerce.entity.User;
 import com.ecommerce.entity.enums.Role;
+import com.ecommerce.exception.ResourceInUseException;
 import com.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.exception.UnauthorizedActionException;
 import com.ecommerce.lib.AuthUtil;
@@ -166,6 +167,18 @@ class AddressControllerTest {
     }
 
     // The tests below send a real Authorization header, so they go through JwtAuthFilter.
+
+    @Test
+    void deleteReturnsConflictForAnAddressUsedByAnOrder() throws Exception {
+        User customer = loggedIn(Role.CUSTOMER);
+        when(addressService.deleteAddress(10L, customer))
+                .thenThrow(new ResourceInUseException("Address", "addressId", 10L, "an order"));
+
+        mockMvc.perform(delete("/addresses/10").with(as(customer)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.message")
+                        .value("Address with addressId: 10 is used by an order and cannot be deleted"));
+    }
 
     @Test
     void anInvalidBearerTokenIsUnauthorized() throws Exception {

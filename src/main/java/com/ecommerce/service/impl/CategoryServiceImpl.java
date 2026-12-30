@@ -4,8 +4,8 @@ import com.ecommerce.dto.CategoryRequest;
 import com.ecommerce.dto.CategoryResponse;
 import com.ecommerce.dto.PageResponse;
 import com.ecommerce.entity.Category;
-import com.ecommerce.exception.APIException;
 import com.ecommerce.exception.ResourceAlreadyExistsException;
+import com.ecommerce.exception.ResourceInUseException;
 import com.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.lib.PageRequests;
 import com.ecommerce.mapper.CategoryMapper;
@@ -61,7 +61,7 @@ public class CategoryServiceImpl implements CategoryService {
     public String deleteCategory(Long categoryId) {
         Category category = findCategory(categoryId);
         if (productRepository.existsByCategory(category)) {
-            throw new APIException("Category still has products and cannot be deleted");
+            throw new ResourceInUseException("Category", "categoryId", categoryId, "one or more products");
         }
         categoryRepository.delete(category);
         return "Category deleted successfully with categoryId: " + categoryId;

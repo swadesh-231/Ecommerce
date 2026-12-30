@@ -5,7 +5,7 @@ import com.ecommerce.dto.AddressResponse;
 import com.ecommerce.entity.Address;
 import com.ecommerce.entity.User;
 import com.ecommerce.entity.enums.Role;
-import com.ecommerce.exception.APIException;
+import com.ecommerce.exception.ResourceInUseException;
 import com.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.exception.UnauthorizedActionException;
 import com.ecommerce.mapper.AddressMapper;
@@ -66,7 +66,7 @@ public class AddressServiceImpl implements AddressService {
     public String deleteAddress(Long addressId, User user) {
         Address address = findAccessibleAddress(addressId, user, "delete");
         if (orderRepository.existsByAddress(address)) {
-            throw new APIException("Address is used by an order and cannot be deleted");
+            throw new ResourceInUseException("Address", "addressId", addressId, "an order");
         }
         addressRepository.delete(address);
         return "Address deleted successfully with addressId: " + addressId;

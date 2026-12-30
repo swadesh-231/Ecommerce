@@ -94,8 +94,28 @@ public class MyGlobalExceptionHandler {
         return buildResponse(HttpStatus.BAD_GATEWAY, e);
     }
 
-    @ExceptionHandler(APIException.class)
-    public ResponseEntity<ApiResponse<Void>> myAPIException(APIException e) {
+    @ExceptionHandler(ResourceInUseException.class)
+    public ResponseEntity<ApiResponse<Void>> myResourceInUseException(ResourceInUseException e) {
+        return buildResponse(HttpStatus.CONFLICT, e);
+    }
+
+    @ExceptionHandler(DuplicateItemException.class)
+    public ResponseEntity<ApiResponse<Void>> myDuplicateItemException(DuplicateItemException e) {
+        return buildResponse(HttpStatus.BAD_REQUEST, e);
+    }
+
+    @ExceptionHandler(InvalidFileException.class)
+    public ResponseEntity<ApiResponse<Void>> myInvalidFileException(InvalidFileException e) {
+        return buildResponse(HttpStatus.BAD_REQUEST, e);
+    }
+
+    @ExceptionHandler(UnsupportedPaymentMethodException.class)
+    public ResponseEntity<ApiResponse<Void>> myUnsupportedPaymentMethodException(UnsupportedPaymentMethodException e) {
+        return buildResponse(HttpStatus.BAD_REQUEST, e);
+    }
+
+    @ExceptionHandler(InvalidRequestParameterException.class)
+    public ResponseEntity<ApiResponse<Void>> myInvalidRequestParameterException(InvalidRequestParameterException e) {
         return buildResponse(HttpStatus.BAD_REQUEST, e);
     }
 

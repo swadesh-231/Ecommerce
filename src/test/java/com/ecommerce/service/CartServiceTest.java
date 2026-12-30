@@ -7,7 +7,7 @@ import com.ecommerce.entity.CartItem;
 import com.ecommerce.entity.Product;
 import com.ecommerce.entity.User;
 import com.ecommerce.entity.enums.Role;
-import com.ecommerce.exception.APIException;
+import com.ecommerce.exception.DuplicateItemException;
 import com.ecommerce.exception.InsufficientStockException;
 import com.ecommerce.exception.ResourceNotFoundException;
 import com.ecommerce.exception.UnauthorizedActionException;
@@ -116,7 +116,7 @@ class CartServiceTest {
         List<CartItemRequest> items = List.of(new CartItemRequest(10L, 1), new CartItemRequest(10L, 1));
 
         assertThatThrownBy(() -> cartService.replaceCart(items, owner))
-                .isInstanceOf(APIException.class);
+                .isInstanceOf(DuplicateItemException.class);
         verifyNoInteractions(cartRepository);
     }
 
