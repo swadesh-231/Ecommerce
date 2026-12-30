@@ -25,6 +25,10 @@ frontend:
   url: http://localhost:5173
 
 app:
+  cookie:
+    secure: true
+    same-site: Strict
+
   jwt:
     access-token:
       secret-key: test-access-secret-key-of-at-least-32-bytes
