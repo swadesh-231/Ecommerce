@@ -11,6 +11,11 @@ public interface OrderService {
 
     PageResponse<OrderResponse> getAllOrders(int pageNumber, int pageSize, String sortBy, String sortOrder);
 
+    PageResponse<OrderResponse> getUserOrders(User user, int pageNumber, int pageSize,
+                                              String sortBy, String sortOrder);
+
+    OrderResponse getOrder(Long orderId, User user);
+
     PageResponse<OrderResponse> getSellerOrders(User seller, int pageNumber, int pageSize,
                                                 String sortBy, String sortOrder);
 

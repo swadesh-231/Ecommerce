@@ -77,6 +77,75 @@ class StorefrontApiTest {
                 .andExpect(jsonPath("$.error.message").value("Product not found with productId: 999999"));
     }
 
+    @Test
+    void aCustomerSeesOnlyTheirOwnOrdersNewestFirst() throws Exception {
+        String customer = newCustomer();
+        Integer first = placeOrder(customer);
+        Integer second = placeOrder(customer);
+        placeOrder(newCustomer());
+
+        send(get("/orders"), customer, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(2))
+                .andExpect(jsonPath("$.content[0].orderId").value(second))
+                .andExpect(jsonPath("$.content[1].orderId").value(first));
+    }
+
+    @Test
+    void aCustomerCanOpenTheirOwnOrder() throws Exception {
+        String customer = newCustomer();
+        Integer orderId = placeOrder(customer);
+
+        send(get("/orders/{orderId}", orderId), customer, null)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.orderId").value(orderId))
+                .andExpect(jsonPath("$.orderItems[0].product.productName").value("Novel"))
+                .andExpect(jsonPath("$.totalAmount").value(18.00));
+        send(get("/orders/{orderId}", orderId), admin, null)
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void aCustomerCannotOpenSomeoneElsesOrder() throws Exception {
+        Integer orderId = placeOrder(newCustomer());
+
+        send(get("/orders/{orderId}", orderId), newCustomer(), null)
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.data").isEmpty());
+    }
+
+    @Test
+    void openingAMissingOrderIsNotFound() throws Exception {
+        send(get("/orders/{orderId}", 999999), newCustomer(), null)
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.error.message").value("Order not found with orderId: 999999"));
+    }
+
+    private String newCustomer() throws Exception {
+        String name = "c" + unique();
+        send(post("/auth/register"), null, """
+                {"userName": "%s", "email": "%s@example.com", "password": "password123"}""".formatted(name, name))
+                .andExpect(status().isCreated());
+        return login(name + "@example.com", "password123");
+    }
+
+    private Integer addAddress(String customer) throws Exception {
+        return read(send(post("/addresses"), customer, """
+                {"street": "Main Street", "buildingName": "Tower One", "city": "Kolkata",
+                 "state": "West Bengal", "country": "India", "pincode": "700001"}""")
+                .andExpect(status().isCreated()), "$.addressId");
+    }
+
+    private Integer placeOrder(String customer) throws Exception {
+        Integer addressId = addAddress(customer);
+        send(post("/cart/items"), customer, """
+                {"productId": %d, "quantity": 1}""".formatted(productId))
+                .andExpect(status().isCreated());
+        return read(send(post("/orders"), customer, """
+                {"addressId": %d, "paymentMethod": "CASH_ON_DELIVERY"}""".formatted(addressId))
+                .andExpect(status().isCreated()), "$.orderId");
+    }
+
     private static String unique() {
         return UUID.randomUUID().toString().substring(0, 8);
     }

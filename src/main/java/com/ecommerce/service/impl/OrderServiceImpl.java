@@ -118,6 +118,23 @@ public class OrderServiceImpl implements OrderService {
     }
 
     @Override
+    public PageResponse<OrderResponse> getUserOrders(User user, int pageNumber, int pageSize,
+                                                     String sortBy, String sortOrder) {
+        PageRequest pageRequest = pageRequest(pageNumber, pageSize, sortBy, sortOrder);
+        return PageResponse.of(orderRepository.findByUser(user, pageRequest).map(orderMapper::toResponse));
+    }
+
+    @Override
+    public OrderResponse getOrder(Long orderId, User user) {
+        Order order = orderRepository.findById(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Order", "orderId", orderId));
+        if (!order.getUser().equals(user) && !user.getRoles().contains(Role.ADMIN)) {
+            throw new UnauthorizedActionException("view", "order", orderId);
+        }
+        return orderMapper.toResponse(order);
+    }
+
+    @Override
     public PageResponse<OrderResponse> getSellerOrders(User seller, int pageNumber, int pageSize,
                                                        String sortBy, String sortOrder) {
         PageRequest pageRequest = pageRequest(pageNumber, pageSize, sortBy, sortOrder);

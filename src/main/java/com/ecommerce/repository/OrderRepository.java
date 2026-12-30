@@ -26,6 +26,8 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
             + "(select i from OrderItem i where i.order = o and i.product.user = :seller)")
     Page<Order> findBySeller(@Param("seller") User seller, Pageable pageable);
 
+    Page<Order> findByUser(User user, Pageable pageable);
+
     boolean existsByAddress(Address address);
 
     @Query("select coalesce(sum(o.totalAmount), 0) from Order o where o.orderStatus <> :excluded")
