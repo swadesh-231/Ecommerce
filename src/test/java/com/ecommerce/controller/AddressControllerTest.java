@@ -102,7 +102,9 @@ class AddressControllerTest {
                 "\"latitude\": 91, \"longitude\": 0",
                 "\"latitude\": 0, \"longitude\": -181",
                 "\"latitude\": 22.5726",
-                "\"longitude\": 88.3639")) {
+                "\"longitude\": 88.3639",
+                "\"latitude\": \"NaN\", \"longitude\": \"NaN\"",
+                "\"latitude\": \"Infinity\", \"longitude\": 0")) {
             mockMvc.perform(post("/addresses").with(as(customer))
                             .contentType(MediaType.APPLICATION_JSON)
                             .content(BODY.replace("}", ", " + coordinates + "}")))
