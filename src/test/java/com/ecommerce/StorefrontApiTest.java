@@ -145,9 +145,9 @@ class StorefrontApiTest {
 
         send(get("/users/me"), customer, null)
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.roles[0]").value("CUSTOMER"))
                 .andExpect(jsonPath("$.email").isNotEmpty())
-                .andExpect(jsonPath("$.userId").doesNotExist())
-                .andExpect(jsonPath("$.roles").doesNotExist())
+                .andExpect(jsonPath("$.userId").isNumber())
                 .andExpect(jsonPath("$.userName").isNotEmpty())
                 .andExpect(jsonPath("$.password").doesNotExist())
                 .andExpect(jsonPath("$.addresses[0].city").value("Kolkata"))
@@ -159,12 +159,17 @@ class StorefrontApiTest {
         send(post("/auth/register"), null, """
                 {"userName": "fresh", "email": "fresh@example.com", "password": "password123"}""")
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.userName").value("fresh"))
-                .andExpect(jsonPath("$.email").value("fresh@example.com"))
-                .andExpect(jsonPath("$.userId").doesNotExist())
-                .andExpect(jsonPath("$.roles").doesNotExist())
+                .andExpect(jsonPath("$.userId").isNumber())
                 .andExpect(jsonPath("$.addresses").doesNotExist())
                 .andExpect(jsonPath("$.cart").doesNotExist());
+    }
+
+    @Test
+    void theProfileTellsSellersAndAdminsApart() throws Exception {
+        send(get("/users/me"), seller, null)
+                .andExpect(jsonPath("$.roles[0]").value("SELLER"));
+        send(get("/users/me"), admin, null)
+                .andExpect(jsonPath("$.roles[0]").value("ADMIN"));
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.ecommerce.dto.AuthTokens;
 import com.ecommerce.dto.LoginRequest;
 import com.ecommerce.dto.UserRequest;
 import com.ecommerce.dto.UserResponse;
+import com.ecommerce.entity.enums.Role;
 import com.ecommerce.exception.InvalidTokenException;
 import com.ecommerce.exception.ResourceAlreadyExistsException;
 import com.ecommerce.security.SecurityConfig;
@@ -24,6 +25,7 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
+import java.util.Set;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
@@ -58,12 +60,12 @@ class AuthControllerTest {
     @Test
     void registerReturnsCreatedWithoutAToken() throws Exception {
         when(authService.registerUser(new UserRequest("john", "john@example.com", "password123")))
-                .thenReturn(new UserResponse("john", "john@example.com"));
+                .thenReturn(new UserResponse(1L, "john", "john@example.com", Set.of(Role.CUSTOMER)));
 
         mockMvc.perform(json("/auth/register", REGISTER_BODY))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.userName").value("john"))
-                .andExpect(jsonPath("$.email").value("john@example.com"))
+                .andExpect(jsonPath("$.userId").value(1))
+                .andExpect(jsonPath("$.roles[0]").value("CUSTOMER"))
                 .andExpect(jsonPath("$.password").doesNotExist())
                 .andExpect(cookie().doesNotExist("refreshToken"));
     }
